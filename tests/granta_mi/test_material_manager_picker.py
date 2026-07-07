@@ -1,0 +1,141 @@
+# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: MIT
+#
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from ansys.materials.manager._models.material import Material
+from ansys.materials.manager.material_manager import MaterialManager
+
+GRANTA_MI_URL = "https://grantamaterials.ansys.com"
+
+_RAW_EXPORT = MagicMock()
+_MATERIAL_DICT = {"Steel": Material(name="Steel", material_id="mat-1")}
+
+_READER_PATH = (
+    "ansys.materials.manager.parsers.granta_mi.granta_material_reader.GrantaMaterialReader"
+)
+_SESSION_CLIENT_PATH = (
+    "ansys.materials.manager.parsers.granta_mi.granta_session_client.GrantaPickerClient"
+)
+
+
+@pytest.fixture
+def mock_reader():
+    """Stub GrantaMaterialReader so no real JSON parsing occurs."""
+    mock_cls = MagicMock()
+    mock_instance = MagicMock()
+    mock_cls.return_value = mock_instance
+    mock_instance.convert_materials.return_value = _MATERIAL_DICT
+    with patch(_READER_PATH, mock_cls):
+        yield mock_instance
+
+
+@pytest.fixture
+def mock_session_client():
+    """Stub GrantaPickerClient so no real OIDC or HTTP calls are made."""
+    mock_instance = MagicMock()
+    mock_instance.granta_material_picker_url = (
+        f"{GRANTA_MI_URL}/grantami/#/granta-material-picker?sessionId=test"
+    )
+    mock_instance.fetch_data.return_value = _RAW_EXPORT
+    with patch(_SESSION_CLIENT_PATH) as mock_cls:
+        mock_cls.return_value.__enter__.return_value = mock_instance
+        mock_cls.return_value.__exit__.return_value = None
+        yield mock_instance
+
+
+def test_from_granta_material_picker_returns_material_manager(mock_session_client, mock_reader):
+    """from_granta_material_picker should return a MaterialManager instance."""
+    with patch("webbrowser.open"):
+        manager = MaterialManager.from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    assert isinstance(manager, MaterialManager)
+
+
+def test_from_granta_material_picker_populates_materials(mock_session_client, mock_reader):
+    """from_granta_material_picker should populate the manager's material library."""
+    with patch("webbrowser.open"):
+        manager = MaterialManager.from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    assert "Steel" in manager.materials
+
+
+def test_from_granta_material_picker_opens_browser(mock_session_client, mock_reader):
+    """from_granta_material_picker should open the browser with the base server URL."""
+    with patch("webbrowser.open") as mock_browser:
+        MaterialManager.from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    mock_browser.assert_called_once()
+    url = mock_browser.call_args.args[0]
+    assert GRANTA_MI_URL in url
+
+
+def test_read_from_granta_material_picker_adds_to_existing_library(
+    mock_session_client, mock_reader
+):
+    """read_from_granta_material_picker should merge materials into an existing library."""
+    existing = Material(name="Aluminium", material_id="al-1")
+    manager = MaterialManager()
+    manager._materials = {"Aluminium": existing}
+
+    with patch("webbrowser.open"):
+        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    assert "Aluminium" in manager.materials
+    assert "Steel" in manager.materials
+
+
+def test_read_from_granta_material_picker_returns_none(mock_session_client, mock_reader):
+    """read_from_granta_material_picker should return None (adds to library in place)."""
+    manager = MaterialManager()
+    with patch("webbrowser.open"):
+        result = manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    assert result is None
+
+
+def test_read_from_granta_material_picker_propagates_fetch_error(mock_session_client, mock_reader):
+    from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
+
+    mock_session_client.fetch_data.side_effect = GrantaMIError("fetch failed")
+
+    manager = MaterialManager()
+    with patch("webbrowser.open"):
+        with pytest.raises(GrantaMIError, match="fetch failed"):
+            manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+
+def test_from_granta_material_picker_accepts_connected_materials_factory(
+    mock_session_client, mock_reader
+):
+    from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+
+    with patch("webbrowser.open"):
+        manager = MaterialManager.from_granta_material_picker(
+            connection=ConnectedMaterials.production(),
+            package_name="Workbench",
+        )
+
+    assert "Steel" in manager.materials

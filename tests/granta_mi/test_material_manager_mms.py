@@ -1,0 +1,119 @@
+# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# SPDX-License-Identifier: MIT
+#
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from ansys.materials.manager._models.material import Material
+from ansys.materials.manager.material_manager import MaterialManager
+
+GRANTA_MI_URL = "https://grantamaterials.ansys.com"
+DATABASE_KEY = "MI_JAHM"
+RECORD_GUID = "4de6160b-5026-4076-81b7-98edf44c68de"
+
+_RAW_EXPORT = MagicMock()
+_MATERIAL_DICT = {"Steel": Material(name="Steel", material_id="mat-1")}
+
+_READER_PATH = (
+    "ansys.materials.manager.parsers.granta_mi.granta_material_reader.GrantaMaterialReader"
+)
+_MMS_CLIENT_PATH = "ansys.materials.manager.parsers.granta_mi.granta_mms_client.GrantaMmsClient"
+
+
+@pytest.fixture
+def mock_reader():
+    mock_cls = MagicMock()
+    mock_instance = MagicMock()
+    mock_cls.return_value = mock_instance
+    mock_instance.convert_materials.return_value = _MATERIAL_DICT
+    with patch(_READER_PATH, mock_cls):
+        yield mock_instance
+
+
+@pytest.fixture
+def mock_mms_client():
+    mock_instance = MagicMock()
+    mock_instance.export_models.return_value = _RAW_EXPORT
+    with patch(_MMS_CLIENT_PATH) as mock_cls:
+        mock_cls.return_value.__enter__.return_value = mock_instance
+        mock_cls.return_value.__exit__.return_value = None
+        yield mock_instance
+
+
+def test_from_granta_mms_returns_material_manager(mock_mms_client, mock_reader):
+    manager = MaterialManager.from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL,
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
+        package_name="Workbench",
+    )
+
+    assert isinstance(manager, MaterialManager)
+    assert "Steel" in manager.materials
+
+
+def test_read_from_granta_mms_forwards_export_parameters(mock_mms_client, mock_reader):
+    manager = MaterialManager()
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL,
+        database_key=DATABASE_KEY,
+        record_history_guids=[RECORD_GUID],
+        package_name="Workbench",
+        unit_system="SI (Consistent)",
+    )
+
+    mock_mms_client.export_models.assert_called_once_with(
+        database_key=DATABASE_KEY,
+        record_history_guids=[RECORD_GUID],
+        package_name="Workbench",
+        unit_system="SI (Consistent)",
+        mmd_ids=None,
+        use_absolute_units=None,
+    )
+    assert "Steel" in manager.materials
+
+
+def test_read_from_granta_mms_propagates_export_error(mock_mms_client, mock_reader):
+    from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
+
+    mock_mms_client.export_models.side_effect = GrantaMIError("export failed")
+
+    manager = MaterialManager()
+    with pytest.raises(GrantaMIError, match="export failed"):
+        manager.read_from_granta_mms(
+            granta_mi_url=GRANTA_MI_URL,
+            database_key=DATABASE_KEY,
+            record_history_guids=RECORD_GUID,
+        )
+
+
+def test_from_granta_mms_accepts_connected_materials_factory(mock_mms_client, mock_reader):
+    from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+
+    manager = MaterialManager.from_granta_mms(
+        connection=ConnectedMaterials.production(),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
+    )
+
+    assert "Steel" in manager.materials

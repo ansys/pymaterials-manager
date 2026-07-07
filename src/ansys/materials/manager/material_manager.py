@@ -22,10 +22,12 @@
 
 """Provides the ``MaterialManager`` class."""
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ansys.units import PreferredUnits, UnitSystem
 
@@ -39,6 +41,9 @@ from .integrations import (
 )
 from .models import Material, MaterialModel
 from .models._common import _DynaDeck, _DynaKeywordBase, _FluentCore, _MapdlCore
+
+if TYPE_CHECKING:
+    from ansys.materials.manager.parsers.granta_mi._connection import Connection
 
 
 class MaterialManager:
@@ -173,14 +178,10 @@ class MaterialManager:
         if self.materials is None or len(self.materials) == 0:
             raise Exception("No materials found in the library.")
         if not material_names:
-            materials = list(self.materials.values())
-        else:
-            materials = [
-                self.get_material(name)
-                for name in material_names
-                if self.get_material(name) is not None
-            ]
-        return materials
+            return list(self.materials.values())
+        return [
+            material for name in material_names if (material := self.get_material(name)) is not None
+        ]
 
     def get_material(self, material_name) -> Material | None:
         """Return a material from the library.
@@ -313,15 +314,14 @@ class MaterialManager:
         return writer.write(material_names)
 
     @classmethod
-    def from_grantami(
+    def from_granta_material_picker(
         cls,
-        granta_mi_url: str,
+        granta_mi_url: str | None = None,
         package_name: str | None = None,
-        verify_ssl: bool = True,
-        oidc_config=None,
+        connection: Connection | None = None,
     ) -> "MaterialManager":
         """
-        Create a :class:`MaterialManager` pre-populated from a Granta MI REST session.
+        Create a :class:`MaterialManager` pre-populated from a Granta MI Material Picker session.
 
         Opens the Granta Material Picker in the default browser, waits for the user
         to select a material, then converts the response into ``Material`` objects.
@@ -330,18 +330,26 @@ class MaterialManager:
 
             pip install ansys-materials-manager[grantami]
 
+        Configure the deployment with a
+        :class:`~ansys.materials.manager.parsers.granta_mi.Connection`
+        from :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.production`,
+        :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.test`, or
+        :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.at`. See
+        :ref:`ref_grantami`.
+
         Parameters
         ----------
-        granta_mi_url : str
-            Base URL of the Granta MI instance, e.g. ``"https://my_granta_mi_server.com"``.
+        granta_mi_url : str | None
+            Base URL of a hosted or custom Granta MI instance. Equivalent to
+            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
             The package name used to define which material models are exported from
             Granta MI.
-        verify_ssl : bool
-            Whether to verify SSL certificates.  Defaults to ``True``.
-        oidc_config : MSALOIDCConfiguration | None
-            OIDC configuration used to authenticate with the identity provider. Required if
-            connecting to an on-premises Granta MI deployment.
+        connection : Connection | None
+            Connection builder from
+            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
+            Use this to configure authentication, HTTP session settings, login timeout,
+            and API routes before calling this method.
 
         Returns
         -------
@@ -351,23 +359,23 @@ class MaterialManager:
         Raises
         ------
         ImportError
-            If the required Granta MI REST client dependencies are not installed.
+            If the required Granta MI client dependencies are not installed.
+        ValueError
+            If neither ``connection`` nor ``granta_mi_url`` is supplied.
         """
         manager = cls()
-        manager.read_from_grantami(
+        manager.read_from_granta_material_picker(
             granta_mi_url=granta_mi_url,
+            connection=connection,
             package_name=package_name,
-            verify_ssl=verify_ssl,
-            oidc_config=oidc_config,
         )
         return manager
 
-    def read_from_grantami(
+    def read_from_granta_material_picker(
         self,
-        granta_mi_url: str,
+        granta_mi_url: str | None = None,
         package_name: str | None = None,
-        verify_ssl: bool = True,
-        oidc_config=None,
+        connection: Connection | None = None,
     ) -> None:
         """
         Fetch materials from Granta MI and add them to the library.
@@ -381,38 +389,186 @@ class MaterialManager:
 
         Parameters
         ----------
-        granta_mi_url : str
-            Base URL of the Granta MI instance, e.g. ``"https://my_granta_mi_server.com"``.
+        granta_mi_url : str | None
+            Base URL of a hosted or custom Granta MI instance. Equivalent to
+            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
             The package name used to define which material models are exported from
             Granta MI.
-        verify_ssl : bool
-            Whether to verify SSL certificates. Defaults to ``True``.
-        oidc_config : MSALOIDCConfiguration | None
-            OIDC configuration used to authenticate with the identity provider. Required if
-            connecting to an on-premises Granta MI deployment.
+        connection : Connection | None
+            Connection builder from
+            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
 
         Raises
         ------
         ImportError
-            If the required Granta MI REST client dependencies are not installed.
+            If the required Granta MI client dependencies are not installed.
+        ValueError
+            If neither ``connection`` nor ``granta_mi_url`` is supplied.
         """
         import webbrowser
 
-        from .integrations.rest.rest_material_reader import RestMaterialReader
-        from .integrations.rest.rest_session_client import RestSessionClient
+        from ansys.materials.manager.parsers.granta_mi._connection import (
+            configure_picker_builder,
+            resolve_connected_materials,
+        )
+        from ansys.materials.manager.parsers.granta_mi.granta_material_reader import (
+            GrantaMaterialReader,
+        )
 
-        with RestSessionClient(
-            base_url=granta_mi_url,
-            package_name=package_name,
-            verify_ssl=verify_ssl,
-            oidc_config=oidc_config,
-        ) as client:
+        deployment = resolve_connected_materials(
+            connection=connection,
+            granta_mi_url=granta_mi_url,
+        )
+        picker = configure_picker_builder(deployment, package_name=package_name)
+
+        with picker.connect() as client:
             picker_url = client.granta_material_picker_url
             self._logger.info("Opening Granta Material Picker in browser: %s", picker_url)
             webbrowser.open(picker_url)
             raw_data = client.fetch_data()
 
-        material_dict = RestMaterialReader(raw_data).convert_materials()
+        material_dict = GrantaMaterialReader(raw_data).convert_materials()
         self._add_library(material_dict)
         self._logger.info("Added %d material(s) from Granta MI.", len(material_dict))
+
+    @classmethod
+    def from_granta_mms(
+        cls,
+        *,
+        database_key: str,
+        record_history_guids: str | Sequence[str],
+        granta_mi_url: str | None = None,
+        package_name: str | None = None,
+        unit_system: str | None = None,
+        mmd_ids: list[str] | None = None,
+        use_absolute_units: bool | None = None,
+        connection: Connection | None = None,
+    ) -> "MaterialManager":
+        """
+        Create a :class:`MaterialManager` populated from a direct MMS export.
+
+        Calls the Material Model Service ``POST /v1/models/export`` endpoint using
+        ``database_key`` and one or more record **history** GUIDs.
+
+        Requires the ``grantami`` extra::
+
+            pip install ansys-materials-manager[grantami]
+
+        Parameters
+        ----------
+        database_key : str
+            MI database key, e.g. ``"MI_JAHM"``.
+        record_history_guids : str | Sequence[str]
+            Record history GUID(s) to export.
+        granta_mi_url : str | None
+            Base URL of a hosted or custom Granta MI instance. Equivalent to
+            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
+        package_name : str, optional
+            Analysis package filter (``MMS-Package`` header), e.g. ``"Workbench"``.
+        unit_system : str, optional
+            Target unit system, e.g. ``"SI (Consistent)"``.
+        mmd_ids : list[str], optional
+            Restrict export to specific material model definition IDs.
+        use_absolute_units : bool, optional
+            Request absolute unit values where supported.
+        connection : Connection | None
+            Connection builder from
+            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
+            Use this to configure authentication, HTTP session settings, login timeout,
+            and API routes before calling this method.
+
+        Returns
+        -------
+        MaterialManager
+            A new manager instance populated with the exported materials.
+
+        Raises
+        ------
+        ValueError
+            If neither ``connection`` nor ``granta_mi_url`` is supplied.
+        """
+        manager = cls()
+        manager.read_from_granta_mms(
+            granta_mi_url=granta_mi_url,
+            connection=connection,
+            database_key=database_key,
+            record_history_guids=record_history_guids,
+            package_name=package_name,
+            unit_system=unit_system,
+            mmd_ids=mmd_ids,
+            use_absolute_units=use_absolute_units,
+        )
+        return manager
+
+    def read_from_granta_mms(
+        self,
+        database_key: str,
+        record_history_guids: str | Sequence[str],
+        granta_mi_url: str | None = None,
+        package_name: str | None = None,
+        unit_system: str | None = None,
+        mmd_ids: list[str] | None = None,
+        use_absolute_units: bool | None = None,
+        connection: Connection | None = None,
+    ) -> None:
+        """
+        Export materials from the Material Model Service and add them to the library.
+
+        Requires the ``grantami`` extra::
+
+            pip install ansys-materials-manager[grantami]
+
+        Parameters
+        ----------
+        database_key : str
+            MI database key, e.g. ``"MI_JAHM"``.
+        record_history_guids : str | Sequence[str]
+            Record history GUID(s) to export.
+        granta_mi_url : str | None
+            Base URL of a hosted or custom Granta MI instance. Equivalent to
+            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
+        package_name : str, optional
+            Analysis package filter (``MMS-Package`` header).
+        unit_system : str, optional
+            Target unit system name.
+        mmd_ids : list[str], optional
+            Restrict export to specific material model definition IDs.
+        use_absolute_units : bool, optional
+            Request absolute unit values where supported.
+        connection : Connection | None
+            Connection builder from
+            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
+
+        Raises
+        ------
+        ValueError
+            If neither ``connection`` nor ``granta_mi_url`` is supplied.
+        """
+        from ansys.materials.manager.parsers.granta_mi._connection import (
+            configure_mms_builder,
+            resolve_connected_materials,
+        )
+        from ansys.materials.manager.parsers.granta_mi.granta_material_reader import (
+            GrantaMaterialReader,
+        )
+
+        deployment = resolve_connected_materials(
+            connection=connection,
+            granta_mi_url=granta_mi_url,
+        )
+        mms = configure_mms_builder(deployment)
+
+        with mms.connect() as client:
+            raw_data = client.export_models(
+                database_key=database_key,
+                record_history_guids=record_history_guids,
+                package_name=package_name,
+                unit_system=unit_system,
+                mmd_ids=mmd_ids,
+                use_absolute_units=use_absolute_units,
+            )
+
+        material_dict = GrantaMaterialReader(raw_data).convert_materials()
+        self._add_library(material_dict)
+        self._logger.info("Added %d material(s) from Granta MI MMS.", len(material_dict))
