@@ -25,6 +25,7 @@ from functools import singledispatchmethod
 import numpy as np
 
 from ...models import (
+    CrystalPlasticity,
     Density,
     ElasticityAnisotropic,
     HillYieldCriterion,
@@ -49,6 +50,12 @@ from ._mapdl_commands_parser import (
     write_tb_points_for_temperature,
     write_temperature_reference_value,
     write_temperature_table_values,
+)
+from ._mapdl_crystal_plasticity import (
+    CRYSTAL_PLASTICITY_COMPANION_MODELS,
+    fill_grain_placeholders,
+    get_crystal_plasticity_model,
+    write_crystal_plasticity_material,
 )
 from ._mapdl_model_map import MATERIAL_MODEL_MAP
 
@@ -292,8 +299,24 @@ class MapdlWriter(BaseVisitor):
     @visit.register(MaterialModel)
     def _visit_standard_model(self, material_model: MaterialModel, *, material_name: str) -> None:
         """Visit standard MAPDL material models."""
+        if isinstance(
+            material_model, CRYSTAL_PLASTICITY_COMPANION_MODELS
+        ) and self._has_crystal_plasticity(material_name):
+            return  # written as TB,ELASTIC / TB,CTE together with TB,XTAL
         model = self.visit_standard(material_model)
         self._material_repr[material_name].append(model)
+
+    @visit.register(CrystalPlasticity)
+    def _visit_crystal_plasticity_model(
+        self, material_model: CrystalPlasticity, *, material_name: str
+    ) -> None:
+        """Visit crystal plasticity: TB,ELASTIC, TB,CTE and the TB,XTAL tables."""
+        material = next(m for m in self._materials if m.name == material_name)
+        self._material_repr[material_name].append(write_crystal_plasticity_material(material))
+
+    def _has_crystal_plasticity(self, material_name: str) -> bool:
+        material = next((m for m in self._materials if m.name == material_name), None)
+        return material is not None and get_crystal_plasticity_model(material) is not None
 
     @visit.register(ElasticityAnisotropic)
     def _visit_anisotropic_model(
@@ -333,9 +356,14 @@ class MapdlWriter(BaseVisitor):
         material_names: list[str] | None = None,
         material_ids: list[int] | None = None,
         reference_temperatures: list[float] | None = None,
+        crystal_orientations: list[tuple[float, float, float] | None] | None = None,
+        grain_ids: list[int | None] | None = None,
     ) -> list[str] | None:
         """
         Write the materials into MAPDL representation.
+
+        The same material can be written several times under different IDs by repeating its
+        name in ``material_names``, e.g. one MAPDL material per grain of a polycrystal.
 
         Parameters
         ----------
@@ -347,6 +375,12 @@ class MapdlWriter(BaseVisitor):
             List of material ids to write. If None, get the ids from the materials.
         reference_temperatures : list[float] | None
             List of reference temperatures to write. If None, use default values.
+        crystal_orientations : list[tuple[float, float, float] | None] | None
+            Crystal plasticity only: Bunge Euler angles (phi1, Phi, phi2) in degrees of each
+            written material (TB,XTAL ORIE). None entries or None: 0, 0, 0.
+        grain_ids : list[int | None] | None
+            Crystal plasticity only: grain ID of each written material (TB,XTAL XPARAM).
+            None entries or None: the material ID.
 
         Returns
         -------
@@ -361,6 +395,23 @@ class MapdlWriter(BaseVisitor):
             material_ids = []
             for material in material_names:
                 material_ids.append(self.get_material_id(material))
+        for argument_name, argument in (
+            ("crystal_orientations", crystal_orientations),
+            ("grain_ids", grain_ids),
+        ):
+            if argument is None:
+                continue
+            if len(argument) != len(material_names):
+                raise ValueError(
+                    f"{argument_name} must have one entry per written material "
+                    f"({len(material_names)}), got {len(argument)}."
+                )
+            for name, value in zip(material_names, argument):
+                if value is not None and not self._has_crystal_plasticity(name):
+                    raise ValueError(
+                        f"{argument_name} given for material '{name}', which has no crystal "
+                        "plasticity model."
+                    )
 
         materials = []
         for idx, material_name in enumerate(material_names):
@@ -375,6 +426,12 @@ class MapdlWriter(BaseVisitor):
                 models = [ref_temp_string] + self._material_repr[material_name]
 
             merged_models = "".join(s.replace("None", str(material_ids[idx])) for s in models)
+            merged_models = fill_grain_placeholders(
+                merged_models,
+                material_id=material_ids[idx],
+                orientation=crystal_orientations[idx] if crystal_orientations else None,
+                grain_id=grain_ids[idx] if grain_ids else None,
+            )
             materials.append(merged_models)
 
         if client is None:

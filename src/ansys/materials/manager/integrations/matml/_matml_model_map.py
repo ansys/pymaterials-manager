@@ -24,6 +24,10 @@ from ...models import (
     AdditionalPuckConstants,
     CoefficientofThermalExpansionIsotropic,
     CoefficientofThermalExpansionOrthotropic,
+    CrystalPlasticity,
+    CrystalPlasticityBCC,
+    CrystalPlasticityFCC,
+    CrystalPlasticityHCP,
     Density,
     ElasticityAnisotropic,
     ElasticityIsotropic,
@@ -319,3 +323,31 @@ MATERIAL_MODEL_MAP = {
         attributes=["zero_thermal_strain_reference_temperature"],
     ),
 }
+
+
+def _crystal_plasticity_model_info(model_class: type[CrystalPlasticity]) -> ModelInfo:
+    """MatML parameter names of a crystal plasticity model (one per field)."""
+    names = {
+        "hardness_modulus_exponent": "Hardness Modulus Exponent",
+        "saturation_hardness_exponent": "Saturation Hardness Exponent",
+        "cross_hardness_parameter": "Cross Hardness Parameter",
+        "slip_pre_exponential": "Slip Pre-exponential",
+        "slip_exponent_p": "Slip Exponent p",
+        "slip_exponent_q": "Slip Exponent q",
+        "slip_exponent_m": "Slip Exponent m",
+        "thermal_to_athermal_ratio": "Thermal to Athermal Slip Resistance Ratio",
+        "activation_energy": "Activation Energy",
+        "lattice_c_over_a": "Lattice c/a Ratio",
+    }
+    for i in range(1, model_class.NUMBER_OF_SLIP_FAMILIES + 1):
+        names[f"initial_hardness_{i}"] = f"Initial Hardness Slip Family {i}"
+        names[f"hardness_modulus_{i}"] = f"Hardness Modulus Slip Family {i}"
+        names[f"saturation_hardness_{i}"] = f"Saturation Hardness Slip Family {i}"
+    attributes = [
+        field for field in names if field in model_class.model_fields
+    ]  # keep only the fields of this crystal structure
+    return ModelInfo(labels=[names[a] for a in attributes], attributes=attributes)
+
+
+for _model_class in (CrystalPlasticityFCC, CrystalPlasticityBCC, CrystalPlasticityHCP):
+    MATERIAL_MODEL_MAP[_model_class] = _crystal_plasticity_model_info(_model_class)

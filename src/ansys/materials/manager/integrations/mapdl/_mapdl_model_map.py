@@ -23,6 +23,9 @@
 from ...models import (
     CoefficientofThermalExpansionIsotropic,
     CoefficientofThermalExpansionOrthotropic,
+    CrystalPlasticityBCC,
+    CrystalPlasticityFCC,
+    CrystalPlasticityHCP,
     Density,
     ElasticityAnisotropic,
     ElasticityIsotropic,
@@ -100,4 +103,8 @@ MATERIAL_MODEL_MAP = {
             "thermal_conductivity_z",
         ],
     ),
+    # written by a custom handler (TB,ELASTIC + TB,CTE + TB,XTAL), see _mapdl_crystal_plasticity
+    CrystalPlasticityFCC: ModelInfo(),
+    CrystalPlasticityBCC: ModelInfo(),
+    CrystalPlasticityHCP: ModelInfo(),
 }

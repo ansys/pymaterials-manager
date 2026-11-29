@@ -27,6 +27,12 @@ from .cofficient_of_thermal_expansion_orthotropic import (
     CoefficientofThermalExpansionOrthotropic,
 )
 from .compressive_strength import CompressiveStrengthUltimate
+from .crystal_plasticity import (
+    CrystalPlasticity,
+    CrystalPlasticityBCC,
+    CrystalPlasticityFCC,
+    CrystalPlasticityHCP,
+)
 from .density import Density
 from .elasticity_anisotropic import (
     ElasticityAnisotropic,
@@ -116,6 +122,10 @@ __all__ = [
     "CoefficientofThermalExpansionIsotropic",
     "CoefficientofThermalExpansionOrthotropic",
     "CompressiveStrengthUltimate",
+    "CrystalPlasticity",
+    "CrystalPlasticityBCC",
+    "CrystalPlasticityFCC",
+    "CrystalPlasticityHCP",
     "Density",
     "ElasticityAnisotropic",
     "ElasticityIsotropic",
