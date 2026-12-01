@@ -160,6 +160,20 @@ class MaterialModel(BaseModel, abc.ABC):
         """
         return visitor.visit(self, material_name=material_name)
 
+    def _dependent_parameter_names(self) -> list[str]:
+        """
+        Get the names of the dependent parameters that the model uses.
+
+        By default, every field that is not defined on the ``MaterialModel`` base class is a
+        dependent parameter. Subclasses override this method when some fields are only used
+        for a specific model qualifier, so that unused fields are neither validated nor
+        interpolated.
+        """
+        excluded_fields = set(MaterialModel.model_fields.keys())
+        return [
+            field for field in self.__class__.model_fields.keys() if field not in excluded_fields
+        ]
+
     def validate_model(self) -> None:
         """
         Perform pre-flight validation of the model setup.
@@ -167,9 +181,8 @@ class MaterialModel(BaseModel, abc.ABC):
         This method should not perform any calls to other processes.
         """
         model = self.model_dump()
-        for field_name, field_value in model.items():
-            if field_name in MaterialModel.model_fields.keys():
-                continue
+        for field_name in self._dependent_parameter_names():
+            field_value = model[field_name]
             actual_value = getattr(self, field_name)
             if isinstance(actual_value, TabularQuantity):
                 continue
@@ -331,6 +344,9 @@ class MaterialModel(BaseModel, abc.ABC):
         list[float] | list[list[float]]
             The result of the query. This will be a list of floats for a single
             independent parameter or a list of lists for multiple independent parameters.
+            The dependent values are ordered as the model fields; fields the model does not
+            use (for example, the creep stress ratios of a Hill yield criterion without
+            separated creep potentials) are not part of the result.
         """
         self.validate_model()
         if self.interpolator == Interpolator.GIL_INTERPOLATOR:
@@ -380,10 +396,7 @@ class MaterialModel(BaseModel, abc.ABC):
             )
         indep_param_ent = len(self.independent_parameters[0].values.value)
 
-        excluded_fields = set(MaterialModel.model_fields.keys())
-        dependant_parameters = [
-            field for field in self.__class__.model_fields.keys() if field not in excluded_fields
-        ]
+        dependant_parameters = self._dependent_parameter_names()
 
         dep_param_dim = len(dependant_parameters)
         if dep_param_dim == 0:

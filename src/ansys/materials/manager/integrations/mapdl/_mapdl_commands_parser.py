@@ -20,7 +20,6 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from collections import Counter
 import math
 
 import numpy as np
@@ -475,10 +474,14 @@ def write_tb_points_for_temperature(
     table_str = TB.format(lab=label, matid=material_id, tbopt=tb_opt or "")
     if label == "PLASTIC":
         table_str = table_str.replace(",,", ",", 1)
-    counts = Counter(temperature_parameter)
-    for num, count in counts.items():
-        table_str += TB_FIELD.format(type="TEMP", value=num, unit="")
-        for i in range(count):
+    # Group the points by temperature, keeping the order of first appearance of each
+    # temperature and the order of the points within it.
+    indices_per_temperature: dict[float, list[int]] = {}
+    for index, temperature in enumerate(temperature_parameter):
+        indices_per_temperature.setdefault(temperature, []).append(index)
+    for temperature, indices in indices_per_temperature.items():
+        table_str += TB_FIELD.format(type="TEMP", value=temperature, unit="")
+        for i in indices:
             table_str += TBPT.format(oper="", x=table_parameters[0][i], y=table_parameters[1][i])
     return table_str
 
