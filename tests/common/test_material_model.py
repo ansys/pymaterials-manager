@@ -28,8 +28,10 @@ import pytest
 from ansys.materials.manager.models import (
     Density,
     ElasticityIsotropic,
+    HillYieldCriterion,
     IndependentParameter,
     Material,
+    ModelQualifier,
     TabularQuantity,
 )
 
@@ -283,3 +285,42 @@ def test_convert_preserves_unit_system_in_unit_string():
     original_unit = density.density.unit
     density.convert_to_unit_system(SI)
     assert density.density.unit != original_unit
+
+
+def _hill_yield_criterion(**kwargs) -> HillYieldCriterion:
+    ratios = {
+        name: Quantity(value=[value], units="")
+        for name, value in {
+            "yield_stress_ratio_x": 1.0,
+            "yield_stress_ratio_y": 1.1,
+            "yield_stress_ratio_z": 1.2,
+            "yield_stress_ratio_xy": 1.3,
+            "yield_stress_ratio_xz": 1.4,
+            "yield_stress_ratio_yz": 1.5,
+        }.items()
+    }
+    return HillYieldCriterion(**ratios, **kwargs)
+
+
+def test_hill_without_creep_ignores_unset_creep_ratios():
+    hill = _hill_yield_criterion()
+    hill.validate_model()
+    assert hill._dependent_parameter_names() == [
+        "yield_stress_ratio_x",
+        "yield_stress_ratio_y",
+        "yield_stress_ratio_z",
+        "yield_stress_ratio_xy",
+        "yield_stress_ratio_xz",
+        "yield_stress_ratio_yz",
+    ]
+
+
+def test_hill_with_separated_creep_requires_creep_ratios():
+    hill = _hill_yield_criterion(
+        model_qualifiers=[
+            ModelQualifier(name="Separated Hill Potentials for Plasticity and Creep", value="Yes")
+        ]
+    )
+    assert len(hill._dependent_parameter_names()) == 12
+    with pytest.raises(Exception, match="creep_stress_ratio_x cannot be None"):
+        hill.validate_model()

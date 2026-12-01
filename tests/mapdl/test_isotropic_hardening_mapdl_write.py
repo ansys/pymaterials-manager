@@ -583,3 +583,29 @@ def test_isotropic_hardening_voce_temperature_dependent():
         "TBTEMP,112.4\n"
         "TBDATA,1,34264641.0,670000000.0,15000000.0,387.0,,\n"
     ]
+
+
+def test_isotropic_hardening_multilinear_writes_each_temperature_table():
+    isotropic_hardening = IsotropicHardening(
+        stress=Quantity(value=[10.0, 20.0, 30.0, 1.0, 2.0, 3.0], units="Pa"),
+        independent_parameters=[
+            IndependentParameter(
+                name="Plastic Strain",
+                values=Quantity(value=[0.0, 0.1, 0.2, 0.0, 0.3, 0.6], units="m m^-1"),
+            ),
+            IndependentParameter(
+                name="Temperature",
+                values=Quantity(value=[22.0, 22.0, 22.0, 52.0, 52.0, 52.0], units="C"),
+            ),
+        ],
+    )
+    material = Material(name="Material 2", material_id=2, models=[isotropic_hardening])
+
+    material_string = MapdlWriter(materials=[material]).write()[0]
+
+    tables = material_string.split("TBFIELD,TEMP,")[1:]
+    assert len(tables) == 2
+    assert tables[0].startswith("22.0,")
+    assert "TBPT,,0.0,10.0\nTBPT,,0.1,20.0\nTBPT,,0.2,30.0\n" in tables[0]
+    assert tables[1].startswith("52.0,")
+    assert "TBPT,,0.0,1.0\nTBPT,,0.3,2.0\nTBPT,,0.6,3.0\n" in tables[1]
