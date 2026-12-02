@@ -20,11 +20,33 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from ...models import Density, ElasticityAnisotropic, ElasticityIsotropic, ElasticityOrthotropic
+from ...models import (
+    CoefficientofThermalExpansionIsotropic,
+    CoefficientofThermalExpansionOrthotropic,
+    Density,
+    ElasticityAnisotropic,
+    ElasticityIsotropic,
+    ElasticityOrthotropic,
+    IsotropicHardening,
+    IsotropicHardeningVoceLaw,
+    SpecificHeat,
+    ThermalConductivityIsotropic,
+    ThermalConductivityOrthotropic,
+    ZeroThermalStrainReferenceTemperatureIsotropic,
+)
 from .._common import ModelInfo
 
 MATERIAL_MODEL_MAP = {
     Density: ModelInfo(labels=["ro"], attributes=["density"]),
+    # The models below are mapped by the keyword builders, which handle their curves and tables.
+    IsotropicHardening: ModelInfo(),
+    IsotropicHardeningVoceLaw: ModelInfo(),
+    CoefficientofThermalExpansionIsotropic: ModelInfo(),
+    CoefficientofThermalExpansionOrthotropic: ModelInfo(),
+    ZeroThermalStrainReferenceTemperatureIsotropic: ModelInfo(),
+    SpecificHeat: ModelInfo(),
+    ThermalConductivityIsotropic: ModelInfo(),
+    ThermalConductivityOrthotropic: ModelInfo(),
     ElasticityIsotropic: ModelInfo(
         labels=["e", "pr"], attributes=["youngs_modulus", "poissons_ratio"]
     ),
