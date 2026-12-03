@@ -93,6 +93,57 @@ def test_read_from_granta_mms_forwards_export_parameters(mock_mms_client, mock_r
     assert "Steel" in manager.materials
 
 
+def test_read_from_granta_mms_assigns_unused_ids(mock_mms_client, mock_reader):
+    manager = MaterialManager()
+    manager._materials = {
+        "Existing": Material(name="Existing", material_id=4),
+        "Legacy": Material(name="Legacy", material_id="legacy"),
+    }
+    mock_reader.convert_materials.return_value = {
+        "Steel": Material(name="Steel", material_id=1, guid="guid-1"),
+        "Copper": Material(name="Copper", material_id=2, guid="guid-2"),
+    }
+
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+
+    assert (manager.materials["Existing"].mat_id, manager.materials["Legacy"].mat_id) == (
+        4,
+        "legacy",
+    )
+    assert (manager.materials["Steel"].mat_id, manager.materials["Steel"].guid) == (5, "guid-1")
+    assert (manager.materials["Copper"].mat_id, manager.materials["Copper"].guid) == (6, "guid-2")
+
+    mock_reader.convert_materials.return_value = {
+        "Titanium": Material(name="Titanium", material_id=1, guid="guid-3")
+    }
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+    assert (manager.materials["Titanium"].mat_id, manager.materials["Titanium"].guid) == (
+        7,
+        "guid-3",
+    )
+
+
+def test_read_from_granta_mms_duplicate_name_does_not_change_ids(mock_mms_client, mock_reader):
+    manager = MaterialManager()
+    existing = Material(name="Steel", material_id=4)
+    incoming = Material(name="Steel", material_id=1, guid="guid-1")
+    manager._materials = {"Steel": existing}
+    mock_reader.convert_materials.return_value = {"Steel": incoming}
+
+    with pytest.raises(Exception, match="already present"):
+        manager.read_from_granta_mms(
+            granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        )
+
+    assert manager.materials == {"Steel": existing}
+    assert existing.mat_id == 4
+    assert incoming.mat_id == 1
+
+
 def test_read_from_granta_mms_propagates_export_error(mock_mms_client, mock_reader):
     from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
 

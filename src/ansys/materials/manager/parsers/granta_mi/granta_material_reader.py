@@ -23,14 +23,14 @@
 import logging
 import warnings
 
-from ansys.grantami.connectedmaterials_openapi.integration.models import SequencedData
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     ExportMaterial,
 )
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     MaterialModel as GrantaMaterialModel,
 )
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     ModelExportResponse,
 )
 
@@ -184,7 +184,7 @@ class GrantaMaterialReader:
         material_data : ExportMaterial
             A single exported material record.
         material_index : int
-            1-based position of this material in the response, used only for log messages.
+            1-based position of this material in the response, used as its initial material ID.
 
         Returns
         -------
@@ -222,7 +222,7 @@ class GrantaMaterialReader:
                 models.append(model)
 
         _logger.debug("Material '%s': populated %d model(s).", name, len(models))
-        return Material(name=name, material_id=material_id, models=models)
+        return Material(name=name, material_id=material_index, guid=material_id, models=models)
 
     @staticmethod
     def visit_material_model(

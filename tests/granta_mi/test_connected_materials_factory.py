@@ -80,6 +80,47 @@ def test_at_normalises_trailing_slash():
     )
 
 
+def test_on_premises_uses_service_layer_and_explore_routes(mock_picker_connect, mock_mms_connect):
+    from datetime import datetime, timezone
+
+    from ansys.grantami.integrationcore_openapi.integration.models import Session
+
+    mock_api, _ = mock_picker_connect
+    mock_api.sessions_post.return_value = Session(
+        id="session-123",
+        name="test",
+        expires_at=datetime(2099, 1, 1, tzinfo=timezone.utc),
+    )
+    connection = ConnectedMaterials.on_premises("https://mi.example.com/")
+    assert connection._api_url == "https://mi.example.com/mi_servicelayer/Health/v2.svc"
+
+    picker = connection.picker().connect()
+    mms = connection.mms().connect()
+
+    assert picker.selection_url == "https://mi.example.com/grantami/#/explore?sessionId=session-123"
+    assert picker._integration_api_url == (
+        "https://mi.example.com/mi_servicelayer/Proxy/v1.svc/integration-service/api/v1"
+    )
+    assert mms._mms_api_url == "https://mi.example.com/mi_servicelayer/Proxy/v1.svc/mms"
+
+
+def test_on_premises_auth_and_service_routes_are_overridable(mock_picker_connect, mock_mms_connect):
+    connection = ConnectedMaterials.on_premises(
+        "https://mi.example.com", auth_base_url="https://auth.example.com/service/"
+    )
+    assert connection._api_url == "https://auth.example.com/service/Health/v2.svc"
+    picker = (
+        connection.picker()
+        .with_integration_api_path("/custom/integration")
+        .with_selection_path("/custom/explore")
+        .connect()
+    )
+    mms = connection.mms().with_mms_api_path("/custom/mms").connect()
+    assert picker._integration_api_url == "https://mi.example.com/custom/integration"
+    assert picker._selection_path == "/custom/explore"
+    assert mms._mms_api_url == "https://mi.example.com/custom/mms"
+
+
 def test_production_picker_connect_uses_production_oidc(mock_picker_connect):
     client = ConnectedMaterials.production().picker(package_name="Workbench").connect()
     assert client._connection._oidc_preset is AnsysIDProduction
@@ -109,12 +150,12 @@ def test_picker_builder_forwards_route_overrides(mock_picker_connect):
     client = (
         ConnectedMaterials.production()
         .picker()
-        .with_integration_api_url("https://proxy.example.com/is/api/v1")
-        .with_material_picker_path("/custom/picker")
+        .with_integration_api_url("https://proxy.example.com/integration-service/api/v1")
+        .with_selection_path("/custom/picker")
         .connect()
     )
-    assert client._integration_api_url == "https://proxy.example.com/is/api/v1"
-    assert client._material_picker_path == "/custom/picker"
+    assert client._integration_api_url == "https://proxy.example.com/integration-service/api/v1"
+    assert client._selection_path == "/custom/picker"
 
 
 def test_picker_connect_creates_session(mock_picker_connect):
@@ -129,7 +170,7 @@ def test_picker_connect_context_manager_does_not_create_session_twice(mock_picke
     """Factory connect() plus context manager should not call create_session twice."""
     from datetime import datetime, timezone
 
-    from ansys.grantami.connectedmaterials_openapi.integration.models import Session
+    from ansys.grantami.integrationcore_openapi.integration.models import Session
 
     mock_api, _ = mock_picker_connect
     mock_api.sessions_post.return_value = Session(

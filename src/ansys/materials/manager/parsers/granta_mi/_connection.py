@@ -36,6 +36,10 @@ if TYPE_CHECKING:
     from .granta_session_client import GrantaPickerClient
 
 AUTH_PATH = "/Health/v2.svc"
+_ON_PREMISES_SERVICE_LAYER_PATH = "/mi_servicelayer"
+_ON_PREMISES_INTEGRATION_API_PATH = "/mi_servicelayer/Proxy/v1.svc/integration-service/api/v1"
+_ON_PREMISES_MMS_API_PATH = "/mi_servicelayer/Proxy/v1.svc/mms"
+_ON_PREMISES_SELECTION_PATH = "/grantami/#/explore"
 
 
 class Connection(ApiClientFactory):
@@ -51,7 +55,7 @@ class Connection(ApiClientFactory):
     On-premises Service Layer with Windows integrated authentication::
 
         connection = (
-            Connection("http://my_mi_server/mi_servicelayer")
+            ConnectedMaterials.on_premises("http://my_mi_server")
             .with_autologon()
         )
         with connection.picker(package_name="Workbench").connect() as client:
@@ -60,7 +64,7 @@ class Connection(ApiClientFactory):
     On-premises with explicit credentials::
 
         connection = (
-            Connection("http://my_mi_server/mi_servicelayer")
+            ConnectedMaterials.on_premises("http://my_mi_server")
             .with_credentials("username", "password")
         )
 
@@ -72,12 +76,17 @@ class Connection(ApiClientFactory):
         self,
         base_url: str,
         session_configuration: SessionConfiguration | None = None,
+        *,
+        auth_base_url: str | None = None,
     ) -> None:
         """Initialize a connection builder for the given Granta MI base URL."""
         self._base_url = base_url.strip().rstrip("/")
         self._login_timeout = 120
         self._oidc_preset: OIDCConfiguration | None = None
-        auth_url = f"{self._base_url}{AUTH_PATH}"
+        self._integration_api_path: str | None = None
+        self._mms_api_path: str | None = None
+        self._selection_path: str | None = None
+        auth_url = f"{(auth_base_url or self._base_url).strip().rstrip('/')}{AUTH_PATH}"
         super().__init__(auth_url, prepare_session_configuration(session_configuration))
 
     @classmethod
@@ -115,10 +124,9 @@ class ConnectedMaterials:
     """
     Entry point for connecting to Granta MI Connected Materials deployments.
 
-    Use :meth:`production` or :meth:`test` for hosted Ansys cloud instances, or
-    :meth:`at` for a custom base URL (on-premises or proxy). Chain service-specific
-    builders and call :meth:`GrantaPickerClientBuilder.connect` or
-    :meth:`GrantaMmsClientBuilder.connect` to obtain a client.
+    Use :meth:`production` or :meth:`test` for hosted Ansys cloud instances,
+    :meth:`on_premises` for an on-premises server, or :meth:`at` for a custom
+    base URL. Chain service-specific builders to obtain a client.
     """
 
     @staticmethod
@@ -144,14 +152,40 @@ class ConnectedMaterials:
         Parameters
         ----------
         base_url : str
-            Granta MI instance base URL, typically the Service Layer root
-            (for example ``"http://my_mi_server/mi_servicelayer"``). Configure authentication
+            Granta MI instance base URL (for example ``"http://my_mi_server"``).
+            Uses the cloud-style service and selection paths unless overridden.
+            For an on-premises server, use :meth:`on_premises` instead. Configure authentication
             with the inherited :class:`~ansys.openapi.common.ApiClientFactory` methods such as
             :meth:`~ansys.openapi.common.ApiClientFactory.with_autologon`,
             :meth:`~ansys.openapi.common.ApiClientFactory.with_credentials`, or
             :meth:`~ansys.openapi.common.ApiClientFactory.with_oidc`.
         """
         return Connection(base_url)
+
+    @staticmethod
+    def on_premises(
+        base_url: str,
+        *,
+        auth_base_url: str | None = None,
+        session_configuration: SessionConfiguration | None = None,
+    ) -> Connection:
+        """
+        Configure an on-premises Granta MI deployment.
+
+        ``base_url`` is the server root. The optional ``auth_base_url`` overrides
+        the Service Layer URL used for authentication. ``session_configuration``
+        supplies HTTP session settings.
+        """
+        base_url = base_url.strip().rstrip("/")
+        connection = Connection(
+            base_url,
+            session_configuration,
+            auth_base_url=auth_base_url or f"{base_url}{_ON_PREMISES_SERVICE_LAYER_PATH}",
+        )
+        connection._integration_api_path = _ON_PREMISES_INTEGRATION_API_PATH
+        connection._mms_api_path = _ON_PREMISES_MMS_API_PATH
+        connection._selection_path = _ON_PREMISES_SELECTION_PATH
+        return connection
 
 
 def resolve_connected_materials(
@@ -165,8 +199,9 @@ def resolve_connected_materials(
     Parameters
     ----------
     connection : Connection | None
-        Builder returned from :meth:`ConnectedMaterials.production`,
-        :meth:`ConnectedMaterials.test`, or :meth:`ConnectedMaterials.at`.
+        builder returned from :meth:`ConnectedMaterials.production`,
+        :meth:`ConnectedMaterials.test`, :meth:`ConnectedMaterials.on_premises`,
+        or :meth:`ConnectedMaterials.at`.
     granta_mi_url : str | None
         Alternative to ``connection`` when only the base URL is known. Equivalent to
         :meth:`ConnectedMaterials.at`.
@@ -196,7 +231,7 @@ def configure_picker_builder(
     package_name: str | None = None,
     integration_api_path: str | None = None,
     integration_api_url: str | None = None,
-    material_picker_path: str | None = None,
+    selection_path: str | None = None,
 ) -> GrantaPickerClientBuilder:
     """Apply Material Picker settings to a deployment connection."""
     picker = connection.picker(package_name=package_name)
@@ -204,8 +239,8 @@ def configure_picker_builder(
         picker = picker.with_integration_api_path(integration_api_path)
     if integration_api_url is not None:
         picker = picker.with_integration_api_url(integration_api_url)
-    if material_picker_path is not None:
-        picker = picker.with_material_picker_path(material_picker_path)
+    if selection_path is not None:
+        picker = picker.with_selection_path(selection_path)
     return picker
 
 
@@ -231,9 +266,9 @@ class GrantaPickerClientBuilder:
         """Initialize a Material Picker client builder for the given connection."""
         self._parent = parent
         self._package_name = package_name
-        self._integration_api_path: str | None = None
+        self._integration_api_path: str | None = parent._integration_api_path
         self._integration_api_url: str | None = None
-        self._material_picker_path: str | None = None
+        self._selection_path: str | None = parent._selection_path
 
     def with_package_name(self, package_name: str) -> Self:
         """Filter exported models to a target Ansys product package."""
@@ -250,9 +285,9 @@ class GrantaPickerClientBuilder:
         self._integration_api_url = integration_api_url
         return self
 
-    def with_material_picker_path(self, material_picker_path: str) -> Self:
-        """Override the browser Material Picker path relative to the base URL."""
-        self._material_picker_path = material_picker_path
+    def with_selection_path(self, selection_path: str) -> Self:
+        """Override the browser selection path relative to the base URL."""
+        self._selection_path = selection_path
         return self
 
     def connect(self) -> GrantaPickerClient:
@@ -273,7 +308,7 @@ class GrantaPickerClientBuilder:
             connection=parent,
             integration_api_path=self._integration_api_path,
             integration_api_url=self._integration_api_url,
-            material_picker_path=self._material_picker_path,
+            selection_path=self._selection_path,
         )
         client.create_session()
         return client
@@ -285,7 +320,7 @@ class GrantaMmsClientBuilder:
     def __init__(self, parent: Connection) -> None:
         """Initialize an MMS client builder for the given connection."""
         self._parent = parent
-        self._mms_api_path: str | None = None
+        self._mms_api_path: str | None = parent._mms_api_path
         self._mms_api_url: str | None = None
 
     def with_mms_api_path(self, mms_api_path: str) -> Self:

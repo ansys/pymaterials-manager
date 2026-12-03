@@ -24,12 +24,12 @@
 
 import json
 
-from ansys.grantami.connectedmaterials_openapi.integration.models import SequencedData
-import ansys.grantami.connectedmaterials_openapi.material_models.models as material_models
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
+import ansys.grantami.integrationcore_openapi.material_models.models as material_models
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     MaterialModel as GrantaMaterialModel,
 )
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     ModelExportResponse,
 )
 from ansys.openapi.common import Deserializer, ModelRegistry

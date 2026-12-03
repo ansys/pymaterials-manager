@@ -48,9 +48,9 @@ from collections.abc import Sequence
 import logging
 from typing import TYPE_CHECKING
 
-from ansys.grantami.connectedmaterials_openapi.material_models.api import ModelsApi
-import ansys.grantami.connectedmaterials_openapi.material_models.models as mms_models
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.material_models.api import ModelsApi
+import ansys.grantami.integrationcore_openapi.material_models.models as mms_models
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     ErrorResponse,
     ModelExportRequest,
     ModelExportResponse,

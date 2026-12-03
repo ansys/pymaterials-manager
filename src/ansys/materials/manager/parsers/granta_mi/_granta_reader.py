@@ -36,17 +36,17 @@ Each models object can contain one or more of the following properties::
     }
 
 :func:`get_property_with_unit` understands this structure on
-:class:`~ansys.grantami.connectedmaterials_openapi.material_models.models.ModelProperty`
+:class:`~ansys.grantami.integrationcore_openapi.material_models.models.ModelProperty`
 objects.
 """
 
 import logging
 from typing import Any, Final
 
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     MaterialModel as GrantaMaterialModel,
 )
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     ModelColumn,
 )
 from ansys.openapi.common import Unset, Unset_Type
@@ -63,6 +63,7 @@ _logger = logging.getLogger(__name__)
 
 _GRANTA_MI_UNIT_MAP: Final[dict[str, str]] = {
     "kg/m^3": "kg m^-3",
+    "Mg/m^3": "Mg m^-3",
     "Pa": "Pa",
     "W/m.\N{DEGREE SIGN}C": "W m^-1 K^-1",
     "J/kg.\N{DEGREE SIGN}C": "J kg^-1 K^-1",
@@ -251,26 +252,44 @@ def get_tabular_property(
     properties = model_data.properties
     if not _is_set(properties):
         return None
-    for prop in properties:
+    ordered_properties = sorted(properties, key=lambda prop: prop.name != property_name)
+    for prop in ordered_properties:
         columns = prop.columns
-        if prop.name == property_name and _is_set(columns) and columns:
-            dependent_column = None
+        if _is_set(columns) and columns:
+            dependent_columns = [
+                column
+                for column in columns
+                if not (_is_set(column.is_free_parameter) and column.is_free_parameter)
+            ]
+            matching_columns = [
+                column for column in dependent_columns if column.name == property_name
+            ]
+            if matching_columns:
+                dependent_column = matching_columns[0]
+            elif prop.name == property_name and len(dependent_columns) == 1:
+                dependent_column = dependent_columns[0]
+            else:
+                continue
+
+            numeric_values = (
+                dependent_column.numeric_values if _is_set(dependent_column.numeric_values) else []
+            )
+            dependent_quantity = _make_quantity_array(
+                list(numeric_values), _column_unit(dependent_column)
+            )
             independent_parameters = []
             for column in columns:
-                numeric_values = column.numeric_values if _is_set(column.numeric_values) else []
-                quantity = _make_quantity_array(list(numeric_values), _column_unit(column))
-                if not (_is_set(column.is_free_parameter) and column.is_free_parameter):
-                    dependent_column = quantity
-                else:
+                if _is_set(column.is_free_parameter) and column.is_free_parameter:
+                    numeric_values = column.numeric_values if _is_set(column.numeric_values) else []
+                    quantity = _make_quantity_array(list(numeric_values), _column_unit(column))
                     column_name = column.name if _is_set(column.name) else ""
                     independent_parameters.append(
                         IndependentParameter(name=column_name, values=quantity)
                     )
-            if dependent_column is not None:
-                return TabularQuantity(
-                    values=dependent_column,
-                    independent_parameters=independent_parameters,
-                )
+            return TabularQuantity(
+                values=dependent_quantity,
+                independent_parameters=independent_parameters,
+            )
     return None
 
 

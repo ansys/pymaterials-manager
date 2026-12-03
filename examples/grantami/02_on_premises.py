@@ -47,7 +47,7 @@
 from ansys.openapi.common import OIDCConfiguration, SessionConfiguration
 
 from ansys.materials.manager.material_manager import MaterialManager
-from ansys.materials.manager.parsers.granta_mi import Connection
+from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
 
 GRANTA_MI_BASE_URL = "https://grantami.example.com"
 
@@ -64,11 +64,13 @@ session = SessionConfiguration(
 )
 
 connection = (
-    Connection(GRANTA_MI_BASE_URL, session).with_oidc(oidc_configuration=oidc_config).authorize()
+    ConnectedMaterials.on_premises(GRANTA_MI_BASE_URL, session_configuration=session)
+    .with_oidc(oidc_configuration=oidc_config)
+    .authorize()
 )
 
 # Windows integrated authentication alternative:
-# connection = Connection(GRANTA_MI_BASE_URL, session).with_autologon()
+# connection = ConnectedMaterials.on_premises(GRANTA_MI_BASE_URL).with_autologon()
 # -
 
 # ## Configure export parameters

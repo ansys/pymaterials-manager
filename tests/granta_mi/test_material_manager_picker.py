@@ -56,7 +56,7 @@ def mock_reader():
 def mock_session_client():
     """Stub GrantaPickerClient so no real OIDC or HTTP calls are made."""
     mock_instance = MagicMock()
-    mock_instance.granta_material_picker_url = (
+    mock_instance.selection_url = (
         f"{GRANTA_MI_URL}/grantami/#/granta-material-picker?sessionId=test"
     )
     mock_instance.fetch_data.return_value = _RAW_EXPORT
@@ -89,6 +89,7 @@ def test_from_granta_material_picker_opens_browser(mock_session_client, mock_rea
 
     mock_browser.assert_called_once()
     url = mock_browser.call_args.args[0]
+    assert url == mock_session_client.selection_url
     assert GRANTA_MI_URL in url
 
 
@@ -105,6 +106,20 @@ def test_read_from_granta_material_picker_adds_to_existing_library(
 
     assert "Aluminium" in manager.materials
     assert "Steel" in manager.materials
+
+
+def test_read_from_granta_material_picker_assigns_unused_id(mock_session_client, mock_reader):
+    manager = MaterialManager()
+    manager._materials = {"Aluminium": Material(name="Aluminium", material_id=7)}
+    mock_reader.convert_materials.return_value = {
+        "Steel": Material(name="Steel", material_id=1, guid="guid-1")
+    }
+
+    with patch("webbrowser.open"):
+        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    assert manager.materials["Steel"].mat_id == 8
+    assert manager.materials["Steel"].guid == "guid-1"
 
 
 def test_read_from_granta_material_picker_returns_none(mock_session_client, mock_reader):

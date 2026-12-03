@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 import json
 from unittest.mock import MagicMock, patch
 
-from ansys.grantami.connectedmaterials_openapi.integration.models import (
+from ansys.grantami.integrationcore_openapi.integration.models import (
     HttpError,
     HttpErrorError,
     SequencedData,
@@ -87,38 +87,37 @@ def test_create_session_raises_if_session_already_exists(mock_api_client):
         client.create_session()
 
 
-def test_granta_material_picker_url_contains_session_id(mock_api_client):
-    """granta_material_picker_url should embed the session ID and the base URL."""
+def test_selection_url_contains_session_id(mock_api_client):
+    """selection_url should embed the session ID and the base URL."""
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("my-session-xyz")
 
     client = GrantaPickerClient(BASE_URL)
     client.create_session()
 
-    url = client.granta_material_picker_url
-    assert "my-session-xyz" in url
-    assert url.startswith(BASE_URL)
+    url = client.selection_url
+    assert url == f"{BASE_URL}/grantami/#/granta-material-picker?sessionId=my-session-xyz"
 
 
-def test_granta_material_picker_url_raises_without_session(mock_api_client):
-    """granta_material_picker_url should raise ValueError before create_session is called."""
+def test_selection_url_raises_without_session(mock_api_client):
+    """selection_url should raise ValueError before create_session is called."""
     client = GrantaPickerClient(BASE_URL)
     with pytest.raises(ValueError):
-        _ = client.granta_material_picker_url
+        _ = client.selection_url
 
 
-def test_custom_material_picker_path(mock_api_client):
+def test_custom_selection_path(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-abc")
 
-    client = GrantaPickerClient(BASE_URL, material_picker_path="/custom/picker")
+    client = GrantaPickerClient(BASE_URL, selection_path="/custom/picker")
     client.create_session()
 
-    assert client.granta_material_picker_url == f"{BASE_URL}/custom/picker?sessionId=session-abc"
+    assert client.selection_url == f"{BASE_URL}/custom/picker?sessionId=session-abc"
 
 
 def test_custom_integration_api_url():
-    custom_url = "https://proxy.example.com/is/api/v1"
+    custom_url = "https://proxy.example.com/integration-service/api/v1"
     mock_api = MagicMock()
     mock_client = MagicMock()
     with patch(

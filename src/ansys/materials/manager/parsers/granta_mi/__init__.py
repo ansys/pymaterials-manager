@@ -45,13 +45,17 @@ Requires the ``grantami`` extra::
 from __future__ import annotations
 
 import importlib
+import sys
 from typing import Any
+
+if sys.version_info < (3, 12):
+    raise ImportError("The Granta MI integration requires Python 3.12 or later.")
 
 _MISSING: list[str] = []
 try:
-    import ansys.grantami.connectedmaterials_openapi  # noqa: F401
+    import ansys.grantami.integrationcore_openapi  # noqa: F401
 except ImportError:
-    _MISSING.append("ansys-grantami-connectedmaterials-openapi")
+    _MISSING.append("ansys-grantami-integrationcore-openapi")
 
 try:
     import ansys.openapi.common  # noqa: F401

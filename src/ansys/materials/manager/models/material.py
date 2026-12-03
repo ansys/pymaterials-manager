@@ -40,13 +40,13 @@ class Material:
 
     name: str
     models: list[MaterialModel]
-    _mat_id: str
+    _mat_id: int | str | None
     _guid: str
 
     def __init__(
         self,
         name: str,
-        material_id: str | None = None,
+        material_id: int | str | None = None,
         models: list[MaterialModel] | None = None,
         guid: str | None = None,
     ) -> None:
@@ -59,7 +59,7 @@ class Material:
         ----------
         name : str
             Name of the material.
-        material_id : str | None
+        material_id : int | str | None
             ID to associate with this material.
         models : list[MaterialModel]
             list of material models.
@@ -86,12 +86,12 @@ class Material:
         self._guid = value
 
     @property
-    def mat_id(self) -> int:
+    def mat_id(self) -> int | str | None:
         """The material id."""
         return self._mat_id
 
     @mat_id.setter
-    def mat_id(self, value: int) -> None:
+    def mat_id(self, value: int | str | None) -> None:
         self._mat_id = value
 
     @property

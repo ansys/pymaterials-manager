@@ -201,13 +201,15 @@ class MaterialManager:
             print(f"The material with name {material_name} was not found in the library.")
         return material
 
-    def _add_library(self, material_dic: dict[str, Material]):
+    def _add_library(self, material_dic: dict[str, Material], *, assign_new_ids: bool = False):
         """Add a material dictionary to the library.
 
         Parameters
         ----------
         material_dic : dict[str, Material]
             Materials to add, keyed by name.
+        assign_new_ids : bool
+            Assign new numeric material IDs after those already in use.
 
         Raises
         ------
@@ -222,6 +224,16 @@ class MaterialManager:
                         "is already present.",
                     )
                 )
+        if assign_new_ids:
+            used_ids = [
+                material.mat_id
+                for material in self.materials.values()
+                if isinstance(material.mat_id, int) and not isinstance(material.mat_id, bool)
+            ]
+            next_id = max([0, *used_ids]) + 1
+            for material in material_dic.values():
+                material.mat_id = next_id
+                next_id += 1
         self._materials |= material_dic
 
     def write_to_matml(
@@ -423,13 +435,13 @@ class MaterialManager:
         picker = configure_picker_builder(deployment, package_name=package_name)
 
         with picker.connect() as client:
-            picker_url = client.granta_material_picker_url
-            self._logger.info("Opening Granta Material Picker in browser: %s", picker_url)
+            picker_url = client.selection_url
+            self._logger.info("Opening Granta selection page in browser: %s", picker_url)
             webbrowser.open(picker_url)
             raw_data = client.fetch_data()
 
         material_dict = GrantaMaterialReader(raw_data).convert_materials()
-        self._add_library(material_dict)
+        self._add_library(material_dict, assign_new_ids=True)
         self._logger.info("Added %d material(s) from Granta MI.", len(material_dict))
 
     @classmethod
@@ -570,5 +582,5 @@ class MaterialManager:
             )
 
         material_dict = GrantaMaterialReader(raw_data).convert_materials()
-        self._add_library(material_dict)
+        self._add_library(material_dict, assign_new_ids=True)
         self._logger.info("Added %d material(s) from Granta MI MMS.", len(material_dict))

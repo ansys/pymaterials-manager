@@ -82,6 +82,52 @@ class TestTabularReader:
         tabular_quantity = get_tabular_property(section, "Density")
         assert tabular_quantity is None
 
+    def test_get_tabular_property_from_shared_columns(self):
+        section = {
+            "properties": [
+                {
+                    "name": "Elasticity, isotropic with temperature",
+                    "columns": [
+                        {
+                            "name": "Tensile modulus",
+                            "unit": "Pa",
+                            "isFreeParameter": False,
+                            "numericValues": [2e11, 1.9e11],
+                        },
+                        {
+                            "name": "Poisson's ratio",
+                            "isFreeParameter": False,
+                            "numericValues": [0.3, 0.31],
+                        },
+                        {
+                            "name": "Temperature",
+                            "unit": "\u00b0C",
+                            "isFreeParameter": True,
+                            "numericValues": [20.0, 100.0],
+                        },
+                    ],
+                }
+            ]
+        }
+        modulus = get_tabular_property(section, "Tensile modulus")
+        ratio = get_tabular_property(section, "Poisson's ratio")
+        assert list(modulus.value) == pytest.approx([2e11, 1.9e11])
+        assert modulus.unit == "Pa"
+        assert list(ratio.value) == pytest.approx([0.3, 0.31])
+        assert ratio.unit == ""
+        for quantity in (modulus, ratio):
+            assert quantity.independent_parameters[0].name == "Temperature"
+            assert list(quantity.independent_parameters[0].values.value) == pytest.approx(
+                [20.0, 100.0]
+            )
+        assert get_tabular_property(section, "Temperature") is None
+        section["properties"][0]["columns"][0]["unit"] = "unknown"
+        assert list(get_tabular_property(section, "Poisson's ratio").value) == pytest.approx(
+            [0.3, 0.31]
+        )
+        section["properties"][0]["name"] = "Elasticity"
+        assert get_tabular_property(section, "Elasticity") is None
+
     def test_read_density_with_temp(self):
         section = tabular_density_section([20.0, 100.0], [7800.0, 7750.0])
         attrs, values = _tabular_reader(("density", "Density"))(section)

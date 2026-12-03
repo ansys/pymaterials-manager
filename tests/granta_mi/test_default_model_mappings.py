@@ -22,7 +22,7 @@
 
 import json
 
-from ansys.grantami.connectedmaterials_openapi.integration.models import SequencedData
+from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
 import pytest
 
 from ansys.materials.manager._models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
@@ -214,7 +214,8 @@ class TestEndToEndWithDefaultMaps:
         assert "Synthetic Alloy Z-99" in self.result
 
     def test_material_id(self):
-        assert self.mat.mat_id == "deadbeef-cafe-4321-abcd-000011112222"
+        assert self.mat.mat_id == 1
+        assert self.mat.guid == "deadbeef-cafe-4321-abcd-000011112222"
 
     def test_density_model_instantiated(self):
         assert isinstance(self.mat.get_model_by_name("Density"), Density)

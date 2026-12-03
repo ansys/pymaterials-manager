@@ -22,10 +22,10 @@
 
 """URL helpers for Granta MI Connected Materials API services."""
 
-DEFAULT_MMS_API_PATH = "/mi_servicelayer/Proxy/v1.svc/mms"
+DEFAULT_MMS_API_PATH = "/material-model-service"
 """Default Material Model Service API path on Ansys cloud Granta MI deployments."""
 
-DEFAULT_INTEGRATION_API_PATH = "/is/api/v1"
+DEFAULT_INTEGRATION_API_PATH = "/integration-service/api/v1"
 """Default Integration Service API path on Ansys cloud Granta MI deployments."""
 
 DEFAULT_MATERIAL_PICKER_PATH = "/grantami/#/granta-material-picker"

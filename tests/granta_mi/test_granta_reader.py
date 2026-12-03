@@ -24,8 +24,8 @@ import json
 import logging
 import warnings
 
-from ansys.grantami.connectedmaterials_openapi.integration.models import SequencedData
-from ansys.grantami.connectedmaterials_openapi.material_models.models import (
+from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
+from ansys.grantami.integrationcore_openapi.material_models.models import (
     MaterialModel as GrantaMaterialModel,
 )
 import pytest
@@ -71,7 +71,8 @@ class TestConvertMaterials:
         """convert_materials should read 'materialId' from the Granta MI schema."""
         raw = minimal_export(name="Copper", material_id="cu-42")
         result = GrantaMaterialReader(raw).convert_materials()
-        assert result["Copper"].mat_id == "cu-42"
+        assert result["Copper"].mat_id == 1
+        assert result["Copper"].guid == "cu-42"
 
     def test_convert_materials_multiple_materials(self):
         """All materials in the response should be deserialized."""
@@ -85,6 +86,10 @@ class TestConvertMaterials:
         )
         result = GrantaMaterialReader(raw).convert_materials()
         assert set(result.keys()) == {"Mat A", "Mat B"}
+        assert [(result[name].mat_id, result[name].guid) for name in ("Mat A", "Mat B")] == [
+            (1, "mat-a"),
+            (2, "mat-b"),
+        ]
 
     def test_visit_material_model_dispatches_on_model_id(self):
         """_iter_model_sections should dispatch on 'modelId' via MODEL_ID_MAP."""
@@ -191,7 +196,8 @@ class TestConvertMaterials:
         result = GrantaMaterialReader(wrapped).convert_materials()
 
         assert "Steel" in result
-        assert result["Steel"].mat_id == "s-1"
+        assert result["Steel"].mat_id == 1
+        assert result["Steel"].guid == "s-1"
 
 
 class TestSyntheticPayload:
@@ -204,7 +210,8 @@ class TestSyntheticPayload:
         ).convert_materials()
 
         assert "Test Alloy X-7" in result
-        assert result["Test Alloy X-7"].mat_id == "c0ffee00-0000-4242-beef-123456789abc"
+        assert result["Test Alloy X-7"].mat_id == 1
+        assert result["Test Alloy X-7"].guid == "c0ffee00-0000-4242-beef-123456789abc"
 
     def test_real_payload_skips_unregistered_models_with_warning(self, caplog):
         with caplog.at_level(
@@ -239,6 +246,20 @@ class TestSyntheticPayload:
         assert density_model is not None
         assert density_model.density.value[0] == pytest.approx(3210.5)
         assert density_model.density.unit == "kg m^-3"
+
+    def test_density_model_accepts_megagrams_per_cubic_meter(self):
+        """Density in Mg/m^3 should retain its magnitude and convert to an ansys.units quantity."""
+        MODEL_ID_MAP["density"] = Density
+        MATERIAL_MODEL_MAP[Density] = ModelInfo(labels=["Density"], attributes=["density"])
+        density = density_model_section(7.9163510550063405)
+        density["properties"][0]["unit"] = "Mg/m^3"
+
+        result = GrantaMaterialReader(minimal_export(models=[density])).convert_materials()
+        density_model = result["Steel"].get_model_by_name("Density")
+
+        assert density_model is not None
+        assert density_model.density.value[0] == pytest.approx(7.9163510550063405)
+        assert density_model.density.unit == "Mg m^-3"
 
     def test_real_payload_specific_heat_model(self):
         """SpecificHeat should be parsed from the payload when the mapping is registered."""

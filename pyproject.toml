@@ -29,7 +29,7 @@ dependencies = [
 
 [project.optional-dependencies]
 grantami = [
-    "ansys-grantami-connectedmaterials-openapi>=0.1.0.dev5",
+    "ansys-grantami-integrationcore-openapi>=0.1.0; python_version >= '3.12'",
     "ansys-openapi-common[oidc]",
 ]
 interpolation = [
@@ -46,13 +46,7 @@ Repository = "https://github.com/ansys/pymaterials-manager"
 Documentation = "https://manager.materials.docs.pyansys.com"
 
 [tool.uv.sources]
-ansys-grantami-connectedmaterials-openapi = { index = "private-pypi" }
 ansys-openapi-common = { git = "https://github.com/ansys/openapi-common" }
-
-[[tool.uv.index]]
-name = "private-pypi"
-url = "https://pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/"
-explicit = true
 
 [dependency-groups]
 doc = [
@@ -75,8 +69,9 @@ dev = [
     "ruff>=0.15",
     "ty>=0.0.1",
     "ansys-dyna-core>=0.9.0",
-    "ansys-grantami-connectedmaterials-openapi>=0.1.0.dev5",
+    "ansys-grantami-integrationcore-openapi>=0.1.0; python_version >= '3.12'",
     "ansys-openapi-common[oidc]",
+    "pytest-dotenv>=0.5.2",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -176,10 +171,12 @@ source = ["ansys.materials"]
 show_missing = true
 
 [tool.pytest.ini_options]
+env_files = [".env"]
 markers = [
     "mapdl_integration: tests requiring a running instance of MAPDL",
     "dpf_gil_integration: tests requiring a running DPF GIL server",
     "grantami: tests requiring the grantami optional extra",
+    "integration: tests requiring a live Granta MI server",
 ]
 addopts = [
     "-m", "not mapdl_integration and not dpf_gil_integration and not grantami",

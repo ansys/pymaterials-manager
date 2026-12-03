@@ -22,7 +22,7 @@
 
 from unittest.mock import MagicMock, patch
 
-from ansys.grantami.connectedmaterials_openapi.material_models.models import Error, ErrorResponse
+from ansys.grantami.integrationcore_openapi.material_models.models import Error, ErrorResponse
 from ansys.openapi.common import Unset
 import pytest
 

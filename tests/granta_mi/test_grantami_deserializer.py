@@ -22,7 +22,7 @@
 
 import json
 
-from ansys.grantami.connectedmaterials_openapi.integration.models import SequencedData
+from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
 import pytest
 
 from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError

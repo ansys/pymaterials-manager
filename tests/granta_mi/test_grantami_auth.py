@@ -75,7 +75,7 @@ def test_production_and_development_configs_differ():
 def test_presets_accepted_by_oidc_from_configuration(config):
     """Upfront OIDC config must satisfy ansys-openapi-common's from_configuration()."""
     OIDCSessionFactory.from_configuration(
-        "https://example.com/is/api/v1",
+        "https://example.com/integration-service/api/v1",
         config,
         requests.Session(),
     )

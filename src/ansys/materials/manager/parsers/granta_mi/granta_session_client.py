@@ -41,7 +41,7 @@ Example
     from ansys.materials.manager.parsers.granta_mi import GrantaMaterialReader, GrantaPickerClient
 
     with GrantaPickerClient(base_url="https://cloudserver.com") as client:
-        webbrowser.open(client.granta_material_picker_url)
+        webbrowser.open(client.selection_url)
         export_data = client.fetch_data()
 
     materials = GrantaMaterialReader(export_data).convert_materials()
@@ -54,15 +54,15 @@ import logging
 import time
 from typing import TYPE_CHECKING
 
-from ansys.grantami.connectedmaterials_openapi.integration import DefaultApi
-import ansys.grantami.connectedmaterials_openapi.integration.models as integration_models
-from ansys.grantami.connectedmaterials_openapi.integration.models import (
+from ansys.grantami.integrationcore_openapi.integration import DefaultApi
+import ansys.grantami.integrationcore_openapi.integration.models as integration_models
+from ansys.grantami.integrationcore_openapi.integration.models import (
     HttpError,
     Session,
     SessionRequest,
     SessionSettings,
 )
-from ansys.grantami.connectedmaterials_openapi.material_models.models import ModelExportResponse
+from ansys.grantami.integrationcore_openapi.material_models.models import ModelExportResponse
 from ansys.openapi.common import ApiException, OIDCConfiguration, SessionConfiguration, Unset
 
 from ._exceptions import GrantaMIError
@@ -137,8 +137,8 @@ class GrantaPickerClient:
         Ignored when ``integration_api_url`` is set.
     integration_api_url : str | None
         Full Integration Service API URL. When set, overrides ``integration_api_path``.
-    material_picker_path : str | None
-        Browser Material Picker path relative to ``base_url``.
+    selection_path : str | None
+        Browser selection path relative to ``base_url``.
         Defaults to :data:`~ansys.materials.manager.parsers.granta_mi.DEFAULT_MATERIAL_PICKER_PATH`.
     connection : Connection | None
         Optional authenticated connection builder from :class:`~._connection.ConnectedMaterials`.
@@ -154,7 +154,7 @@ class GrantaPickerClient:
         oidc_config: OIDCConfiguration | None = None,
         integration_api_path: str | None = None,
         integration_api_url: str | None = None,
-        material_picker_path: str | None = None,
+        selection_path: str | None = None,
         connection: Connection | None = None,
     ) -> None:
         """Initialize the REST session client."""
@@ -167,7 +167,7 @@ class GrantaPickerClient:
             api_url=integration_api_url,
             default_path=DEFAULT_INTEGRATION_API_PATH,
         )
-        self._material_picker_path = material_picker_path or DEFAULT_MATERIAL_PICKER_PATH
+        self._selection_path = selection_path or DEFAULT_MATERIAL_PICKER_PATH
         self._session_id: str | None = None
         self._package_name = package_name
         self._session_configuration = session_configuration
@@ -279,7 +279,7 @@ class GrantaPickerClient:
         _logger.info("Session created with ID: %s", self._session_id)
 
     @property
-    def granta_material_picker_url(self) -> str:
+    def selection_url(self) -> str:
         """
         Return the URL that should be opened in the user's browser.
 
@@ -295,7 +295,7 @@ class GrantaPickerClient:
         """
         if self._session_id is None:
             raise ValueError("Session has not been initialized.")
-        return f"{self._base_url}{self._material_picker_path}?sessionId={self._session_id}"
+        return f"{self._base_url}{self._selection_path}?sessionId={self._session_id}"
 
     def fetch_data(self, timeout: float = 300.0) -> ModelExportResponse:
         """
@@ -337,7 +337,7 @@ class GrantaPickerClient:
         return deserialize_session_data(sequenced_data)
 
     def _poll_for_data(self, timeout: float):
-        from ansys.grantami.connectedmaterials_openapi.integration.models import SequencedData
+        from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
 
         deadline = time.monotonic() + timeout
         while True:

@@ -155,17 +155,17 @@ wheels = [
 ]
 
 [[package]]
-name = "ansys-grantami-connectedmaterials-openapi"
-version = "0.1.0.dev5"
-source = { registry = "https://pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/" }
+name = "ansys-grantami-integrationcore-openapi"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ansys-openapi-common" },
     { name = "python-dateutil" },
     { name = "requests" },
 ]
-sdist = { url = "https://pkgs.dev.azure.com/pyansys/_packaging/705e121a-9631-49f5-8aaf-c7142856f923/pypi/download/ansys-grantami-connectedmaterials-openapi/0.1.dev5/ansys_grantami_connectedmaterials_openapi-0.1.0.dev5.tar.gz", hash = "sha256:bbd4d9962e7c14d776b5da6ef2adb393339463164fdd85047796c676b403d05a", size = 35635, upload-time = "2026-07-02T08:07:54Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/88/f8/8af73936fe764b0de53f9b18e0e1bb7ab707382a3eeae1eb7eceb0d7b879/ansys_grantami_integrationcore_openapi-0.1.0.tar.gz", hash = "sha256:29db56dfab5641150f229d4709a3996c3bf07c1f8e771a86850d104f10887c38", size = 39805, upload-time = "2026-11-24T15:21:09.213Z" }
 wheels = [
-    { url = "https://pkgs.dev.azure.com/pyansys/_packaging/705e121a-9631-49f5-8aaf-c7142856f923/pypi/download/ansys-grantami-connectedmaterials-openapi/0.1.dev5/ansys_grantami_connectedmaterials_openapi-0.1.0.dev5-py3-none-any.whl", hash = "sha256:710193c01611be1279b263e2f61bb912dd7a3db6d670040db6b8aa2406d7c99f", size = 110475, upload-time = "2026-07-02T08:07:53Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/9c/b18e010f8a1cb899760ea696e532aff2bcfcdc040a4df82df309ccdcf451/ansys_grantami_integrationcore_openapi-0.1.0-py3-none-any.whl", hash = "sha256:ed190d4de993265b6a03b512bf8f5eaed8e343f221849594d36dd228036fa6f2", size = 136210, upload-time = "2026-11-24T15:21:07.835Z" },
 ]
 
 [[package]]
@@ -239,7 +239,7 @@ dependencies = [
 
 [package.optional-dependencies]
 grantami = [
-    { name = "ansys-grantami-connectedmaterials-openapi" },
+    { name = "ansys-grantami-integrationcore-openapi" },
     { name = "ansys-openapi-common", extra = ["oidc"] },
 ]
 integrations = [
@@ -255,13 +255,14 @@ interpolation = [
 dev = [
     { name = "ansys-dyna-core" },
     { name = "ansys-fluent-core" },
-    { name = "ansys-grantami-connectedmaterials-openapi" },
+    { name = "ansys-grantami-integrationcore-openapi" },
     { name = "ansys-mapdl-core" },
     { name = "ansys-openapi-common", extra = ["oidc"] },
     { name = "coolprop" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "pytest-dotenv" },
     { name = "ruff" },
     { name = "twine" },
     { name = "ty" },
@@ -281,7 +282,7 @@ requires-dist = [
     { name = "ansys-dpf-core", marker = "extra == 'interpolation'" },
     { name = "ansys-dyna-core", marker = "extra == 'integrations'", specifier = ">=0.9.0" },
     { name = "ansys-fluent-core", marker = "extra == 'integrations'", specifier = ">=0.28" },
-    { name = "ansys-grantami-connectedmaterials-openapi", marker = "extra == 'grantami'", specifier = ">=0.1.0.dev5", index = "https://pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/" },
+    { name = "ansys-grantami-integrationcore-openapi", marker = "python_full_version >= '3.12' and extra == 'grantami'", specifier = ">=0.1.0" },
     { name = "ansys-mapdl-core", marker = "extra == 'integrations'", specifier = ">=0.68" },
     { name = "ansys-openapi-common", extras = ["oidc"], marker = "extra == 'grantami'", git = "https://github.com/ansys/openapi-common" },
     { name = "ansys-units", specifier = ">=0.15.0" },
@@ -295,13 +296,14 @@ provides-extras = ["grantami", "interpolation", "integrations"]
 dev = [
     { name = "ansys-dyna-core", specifier = ">=0.9.0" },
     { name = "ansys-fluent-core", specifier = ">=0.28" },
-    { name = "ansys-grantami-connectedmaterials-openapi", specifier = ">=0.1.0.dev5", index = "https://pkgs.dev.azure.com/pyansys/_packaging/pyansys/pypi/simple/" },
+    { name = "ansys-grantami-integrationcore-openapi", marker = "python_full_version >= '3.12'", specifier = ">=0.1.0" },
     { name = "ansys-mapdl-core", specifier = ">=0.68" },
     { name = "ansys-openapi-common", extras = ["oidc"], git = "https://github.com/ansys/openapi-common" },
     { name = "coolprop", specifier = ">=6.4.1,<9.0.0" },
     { name = "pre-commit", specifier = ">=3.2.2" },
     { name = "pytest", specifier = ">=7.3,<10.0" },
     { name = "pytest-cov", specifier = ">=4" },
+    { name = "pytest-dotenv", specifier = ">=0.5.2" },
     { name = "ruff", specifier = ">=0.15" },
     { name = "twine", specifier = ">=4.0.2" },
     { name = "ty", specifier = ">=0.0.1" },
@@ -2145,6 +2147,19 @@ wheels = [
 ]
 
 [[package]]
+name = "pytest-dotenv"
+version = "0.5.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pytest" },
+    { name = "python-dotenv" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/cd/b0/cafee9c627c1bae228eb07c9977f679b3a7cb111b488307ab9594ba9e4da/pytest-dotenv-0.5.2.tar.gz", hash = "sha256:2dc6c3ac6d8764c71c6d2804e902d0ff810fa19692e95fe138aefc9b1aa73732", size = 3782, upload-time = "2020-06-16T12:38:03.4Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d0/da/9da67c67b3d0963160e3d2cbc7c38b6fae342670cc8e6d5936644b2cf944/pytest_dotenv-0.5.2-py3-none-any.whl", hash = "sha256:40a2cece120a213898afaa5407673f6bd924b1fa7eafce6bda0e8abffe2f710f", size = 3993, upload-time = "2020-06-16T12:38:01.139Z" },
+]
+
+[[package]]
 name = "python-dateutil"
 version = "4.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2166,6 +2181,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ea/87/77b17c6d289a551d682826e228e3efa3199305a080541d991cb7b268a527/python_discovery-1.9.2.tar.gz", hash = "sha256:de397b9c4b09a5fb8bb4c51db3c0da71fb81d2283718d74fd1efaabffc32afbc", size = 140950, upload-time = "2026-11-03T05:04:25.117Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/39/5b/d61e08d34eeb74eb88431243e3849551f0161de08659d55312955afd2a36/python_discovery-1.9.2-py3-none-any.whl", hash = "sha256:65857e689ba72aeb5517e68b7025430ed60372b78d037245e0bed3d41ae7ba65", size = 44201, upload-time = "2026-11-03T05:04:23.777Z" },
+]
+
+[[package]]
+name = "python-dotenv"
+version = "1.2.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/74/26/2fbeedb218a787a5eea551c7532cac4e009f83d689dd2faa0d0353473f86/python_dotenv-1.2.4.tar.gz", hash = "sha256:f0d53e69935a851c0dcc78f3ab7aaccd8cabef0b92382b576b824212902873c0", size = 60824, upload-time = "2026-10-01T05:36:10Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/60/d1/38f3a3405989a89ac18390803e70c6ad7c7760da4f9b83cbeca0c44a0c72/python_dotenv-1.2.4-py3-none-any.whl", hash = "sha256:42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc", size = 23266, upload-time = "2026-10-01T05:36:08.633Z" },
 ]
 
 [[package]]
