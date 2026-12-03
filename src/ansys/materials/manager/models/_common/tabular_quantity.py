@@ -45,7 +45,7 @@ class TabularQuantity(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _check_lengths(self):
+    def _check_lengths(self):  # noqa: N804  # mode="after" validators are instance methods
         # Quantity.value is a raw float for scalar quantities, not an array.
         # np.atleast_1d normalises both cases so len() always works.
         n_values = len(np.atleast_1d(self.values.value))

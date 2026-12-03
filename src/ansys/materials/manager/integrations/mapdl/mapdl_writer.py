@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Writer that converts materials into MAPDL commands."""
+
 from functools import singledispatchmethod
 
 import numpy as np
@@ -141,8 +143,8 @@ class MapdlWriter(BaseVisitor):
         """Visit hill yield criterion."""
         label = "HILL"
         dependent_parameters_dict = self._populate_dependent_parameters(material_model)
-        dependent_values = list(dependent_parameters_dict.values())[0]
-        tb_opt = list(dependent_parameters_dict.keys())[0]
+        dependent_values = next(iter(dependent_parameters_dict.values()))
+        tb_opt = next(iter(dependent_parameters_dict.keys()))
         if not material_model.independent_parameters:
             dependent_values = [
                 dep_val[0] for dep_val in dependent_values if isinstance(dep_val, np.ndarray)
@@ -195,11 +197,11 @@ class MapdlWriter(BaseVisitor):
 
     def visit_isotropic_harderning(self, material_model: IsotropicHardening) -> str:
         """Write isotropic hardening."""
-        plastic_strain = [
+        plastic_strain = next(
             ind_param.values.value.tolist()
             for ind_param in material_model.independent_parameters
             if ind_param.name == "Plastic Strain"
-        ][0]
+        )
         temperature = [
             ind_param.values.value.tolist()
             for ind_param in material_model.independent_parameters

@@ -576,12 +576,14 @@ def test_isotropic_hardening_voce_temperature_dependent():
     writer = MapdlWriter(materials=[material])
 
     assert writer.write() == [
-        "Temperature = 'TEMP' ! Temperature\n"
-        "TB,NLISO,1,,,VOCE\n"
-        "TBTEMP,22.0\n"
-        "TBDATA,1,28264641.0,526886855.0,18328164.0,406.479025,,\n"
-        "TBTEMP,112.4\n"
-        "TBDATA,1,34264641.0,670000000.0,15000000.0,387.0,,\n"
+        (
+            "Temperature = 'TEMP' ! Temperature\n"
+            "TB,NLISO,1,,,VOCE\n"
+            "TBTEMP,22.0\n"
+            "TBDATA,1,28264641.0,526886855.0,18328164.0,406.479025,,\n"
+            "TBTEMP,112.4\n"
+            "TBDATA,1,34264641.0,670000000.0,15000000.0,387.0,,\n"
+        )
     ]
 
 

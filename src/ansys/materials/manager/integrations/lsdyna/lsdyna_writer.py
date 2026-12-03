@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Writer that converts materials into LS-DYNA material keywords."""
+
 from functools import singledispatchmethod
 
 # Build writing registry
@@ -46,7 +48,7 @@ _MATERIAL_CARD_MAP = None
 
 def _get_material_card_map():
     """Return the LS-DYNA material card registry, loading dyna-core on first use."""
-    global _MATERIAL_CARD_MAP
+    global _MATERIAL_CARD_MAP  # noqa: PLW0603
     if _MATERIAL_CARD_MAP is None:
         from ansys.dyna.core import keywords as kwd
 

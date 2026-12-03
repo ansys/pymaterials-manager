@@ -369,9 +369,9 @@ def write_table_values(
     table_str = TB.format(lab=label, matid=material_id, tbopt=tb_opt or "")
     if tb_opt == "PC":
         table_str = table_str[:-5] + table_str[-4:]
-    dependent_values = list(zip(*dependent_parameters))
+    dependent_values = list(zip(*dependent_parameters, strict=False))
 
-    for idx_val, ind_vals in enumerate(list(zip(*independent_values))):
+    for idx_val, ind_vals in enumerate(list(zip(*independent_values, strict=False))):
         idx = 0
         for ind_val in ind_vals:
             table_str += TB_FIELD.format(
@@ -391,9 +391,7 @@ def write_table_values(
 
         dep_vals = dependent_values[idx_val]
         n_loops = math.ceil(len(dep_vals) / 6)
-        vals = []
-        for j in range(len(dep_vals)):
-            vals.append(dep_vals[j])
+        vals = list(dep_vals)
         for i in range(n_loops):
             c1, c2, c3, c4, c5, c6 = _get_table_constants(i, vals)
             table_str += TB_DATA.format(
@@ -435,9 +433,7 @@ def write_table_value_per_temperature(
     temp_idx = 0
     for temperature in temperature_parameter.values.value:
         table_str += TB_TEMP.format(temp=temperature)
-        vals = []
-        for dep_vals in dependent_parameters:
-            vals.append(dep_vals[temp_idx])
+        vals = [dep_vals[temp_idx] for dep_vals in dependent_parameters]
         for i in range(n_loops):
             c1, c2, c3, c4, c5, c6 = _get_table_constants(i, vals)
             table_str += TB_DATA.format(
@@ -534,11 +530,11 @@ def write_anisotropic_elasticity(model: ElasticityAnisotropic, material_id: int)
 
 def write_isotropic_hardening(self, model: IsotropicHardening, material_id: int):
     """Write isotropic hardening."""
-    plastic_strain = [
+    plastic_strain = next(
         ind_param.values.value.tolist()
         for ind_param in model.independent_parameters
         if ind_param.name == "Plastic Strain"
-    ][0]
+    )
     temperature = [
         ind_param.values.value.tolist()
         for ind_param in model.independent_parameters

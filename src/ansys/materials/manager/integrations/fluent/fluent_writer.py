@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Writer that converts materials into Fluent material representations."""
+
 from functools import singledispatchmethod
 
 from ...models import Material, MaterialModel
@@ -74,10 +76,9 @@ class FluentWriter(BaseVisitor):
             List of material representations.
         """
         if material_names:
-            material_to_write = []
-            for name in material_names:
-                if name in self._material_repr.keys():
-                    material_to_write.append(self._material_repr[name])
+            material_to_write = [
+                self._material_repr[name] for name in material_names if name in self._material_repr
+            ]
         else:
             material_to_write = self._material_repr
         return material_to_write

@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Base visitor for traversing materials and their models."""
+
 import functools
 from typing import Any
 import warnings
@@ -109,9 +111,9 @@ class BaseVisitor(MaterialModelWriterVisitor):
         int
             Material id.
         """
-        return [material.mat_id for material in self._materials if material.name == material_name][
-            0
-        ]
+        return next(
+            material.mat_id for material in self._materials if material.name == material_name
+        )
 
     def is_supported(self, material_model: MaterialModel) -> bool:
         """
@@ -159,7 +161,11 @@ class BaseVisitor(MaterialModelWriterVisitor):
                     return {}
                 labels = mapping.labels
                 quantities = [getattr(material_model, label) for label in mapping.attributes]
-            return {label: qty for label, qty in zip(labels, quantities) if qty is not None}
+            return {
+                label: qty
+                for label, qty in zip(labels, quantities, strict=False)
+                if qty is not None
+            }
         return {}
 
     def visit(self, model: MaterialModel, *, material_name: str) -> Any:

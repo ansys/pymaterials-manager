@@ -29,7 +29,7 @@ from ansys.units import PreferredUnits, Quantity, UnitSystem
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ._packages import SupportedPackage  # noqa: F401
+from ._packages import SupportedPackage
 from .common import MATML_TO_GIL_ALGORITHM_MAPPING, Interpolator, validate_parameters
 from .independent_parameter import IndependentParameter
 from .interpolation_options import InterpolationOptions
@@ -412,7 +412,7 @@ class MaterialModel(BaseModel, abc.ABC):
         indep_values = [
             self.independent_parameters[i].values.value.tolist() for i in range(indep_param_dim)
         ]
-        indep_values = list(map(list, zip(*indep_values)))
+        indep_values = list(map(list, zip(*indep_values, strict=False)))
         indep_param_field = dpf.fields_factory.create_vector_field(
             num_entities=indep_param_ent, num_comp=indep_param_dim
         )
@@ -422,7 +422,7 @@ class MaterialModel(BaseModel, abc.ABC):
         dep_values = [
             getattr(self, dependant_parameters[i]).value.tolist() for i in range(dep_param_dim)
         ]
-        dep_values = list(map(list, zip(*dep_values)))
+        dep_values = list(map(list, zip(*dep_values, strict=False)))
         dep_param_field = dpf.fields_factory.create_vector_field(
             num_entities=dep_param_ent, num_comp=dep_param_dim
         )

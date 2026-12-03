@@ -160,6 +160,7 @@ def read_qualifiers(property_node: ET.Element) -> dict:
     ----------
     property_node : ET.Element
         The XML node containing qualifier information.
+
     Returns
     -------
     dict
@@ -181,6 +182,7 @@ def read_property_sets_and_parameters(bulkdata: ET.Element, metadata_dict: dict)
         The XML node containing bulk data information.
     metadata_dict : dict
         A dictionary containing metadata entries.
+
     Returns
     -------
     dict
@@ -237,6 +239,7 @@ def read_transfer_ids(root: ET.Element, materials: dict[str, dict]) -> dict[str,
         The XML root node.
     materials : dict[str, dict]
         A dictionary containing material entries.
+
     Returns
     -------
     dict[str, str]
@@ -272,6 +275,7 @@ def read_materials(matml_doc_node: ET.Element, metadata_dict: dict) -> dict:
         The XML node containing material information.
     metadata_dict : dict
         A dictionary containing metadata entries.
+
     Returns
     -------
     dict
@@ -354,6 +358,7 @@ def convert_to_float_or_keep(val: float | str | None) -> float | str | None:
     ----------
     val : str | None
         The value to convert.
+
     Returns
     -------
     float | str | None
@@ -425,6 +430,7 @@ def fill_independent_parameter(
     ----------
     param_value : Parameter
         The parameter to convert.
+
     Returns
     -------
     IndependentParameter

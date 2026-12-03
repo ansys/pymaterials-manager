@@ -90,14 +90,42 @@ select = [
     "E501",
     "F401", "F403",
     "W191", "W291", "W293", "W391",
+    "D",     # pydocstyle (numpy convention, src only)
     "I001",  # isort
+    "B",     # flake8-bugbear
+    "C4",    # flake8-comprehensions
+    "ISC",   # flake8-implicit-str-concat
+    "N",     # pep8-naming
+    "PERF",  # perflint
+    "PIE",   # flake8-pie
+    "PLE", "PLW",  # pylint errors and warnings
+    "PT",    # flake8-pytest-style
+    "RUF",   # ruff-specific rules
 ]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # Greek letters (γ, ν) are intentional in material parameter names
+    "N818",  # exception names are public API
+]
+
+[tool.ruff.lint.pep8-naming]
+# pydantic validators are implicitly classmethods
+classmethod-decorators = [
+    "pydantic.model_validator",
+    "pydantic.field_validator",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 default-section = "third-party"
 
 [tool.ruff.lint.per-file-ignores]
+# docstring rules apply to the package only
+"tests/**" = ["D"]
+"doc/**" = ["D"]
+"examples/**" = ["D"]
 # flake8 previously excluded __init__.py files (isort still applied to them)
 "__init__.py" = [
     "E115", "E117", "E225", "E231", "E301", "E303",

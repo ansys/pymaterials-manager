@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Writer that converts materials into MatML XML."""
+
 from functools import singledispatchmethod
 from typing import Optional
 import xml.etree.ElementTree as ET  # nosec B405

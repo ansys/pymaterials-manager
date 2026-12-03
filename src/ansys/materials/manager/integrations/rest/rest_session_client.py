@@ -239,8 +239,8 @@ class RestSessionClient:
             request_timeout = min(_POLL_REQUEST_TIMEOUT, remaining)
             try:
                 response = self._client.get(endpoint, timeout=request_timeout)
-            except httpx.ReadTimeout:
-                raise GrantaMIError(_TIMEOUT_ERROR_MSG.format(timeout=timeout))
+            except httpx.ReadTimeout as exc:
+                raise GrantaMIError(_TIMEOUT_ERROR_MSG.format(timeout=timeout)) from exc
             response.raise_for_status()
             if response.status_code != 204:
                 _logger.debug("Raw response body: %s", response.text)

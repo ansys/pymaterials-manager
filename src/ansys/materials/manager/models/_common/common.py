@@ -89,15 +89,11 @@ def validate_and_initialize_model_qualifiers(
         if key in qualifier_dict.keys():
             if value[1] == QualifierType.STRICT:
                 if not qualifier_dict[key] == value[0]:
-                    raise ValueError(
-                        f"{key} must be {value[0]}, "  # noqa: E501
-                        f"but got {qualifier_dict[key]}."
-                    )
+                    raise ValueError(f"{key} must be {value[0]}, but got {qualifier_dict[key]}.")
             elif value[1] == QualifierType.RANGE:
                 if not qualifier_dict[key] in value[2]:
                     raise ValueError(
-                        f"{key} must be one of {value[2]}, "  # noqa: E501
-                        f"but got {qualifier_dict[key]}."
+                        f"{key} must be one of {value[2]}, but got {qualifier_dict[key]}."
                     )
             elif value[1] == QualifierType.FREE:
                 pass

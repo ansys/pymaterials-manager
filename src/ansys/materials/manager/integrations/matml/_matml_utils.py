@@ -168,6 +168,7 @@ def map_from_hill_yield_criterion(
     ----------
     material_model : HillYieldCriterion
         The Hill yield criterion material model.
+
     Returns
     -------
     list[Quantity]

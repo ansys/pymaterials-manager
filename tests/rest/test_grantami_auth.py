@@ -160,7 +160,7 @@ def test_unknown_url_raises_value_error():
 
 
 def test_unknown_url_error_mentions_known_urls():
-    with pytest.raises(ValueError, match="grantamaterials.ansys.com"):
+    with pytest.raises(ValueError, match=r"grantamaterials\.ansys\.com"):
         get_oidc_config_for_url("https://unknown.example.com")
 
 

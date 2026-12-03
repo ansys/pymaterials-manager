@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Material definition holding a collection of material models."""
+
 from collections import Counter
 from typing import List
 import uuid
@@ -46,7 +48,7 @@ class Material:
         self,
         name: str,
         material_id: str | None = None,
-        models: list[MaterialModel] = [],
+        models: list[MaterialModel] | None = None,
         guid: str | None = None,
     ) -> None:
         """
@@ -72,7 +74,7 @@ class Material:
         else:
             self._guid = str(uuid.uuid4())  # Generate a new UUID if not provided
         self._models = []
-        self._models.extend(models)
+        self._models.extend(models or [])
         self._check_unique_models()
 
     @property

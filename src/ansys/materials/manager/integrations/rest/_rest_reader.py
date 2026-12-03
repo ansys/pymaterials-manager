@@ -256,13 +256,13 @@ def map_json_to_model_attributes(model_data: dict, model_info: ModelInfo) -> dic
         except KeyError as exc:
             _logger.warning("Skipping tabular property due to unknown Granta MI unit: %s.", exc)
             return {}
-        return dict(zip(attribute_names, values))
+        return dict(zip(attribute_names, values, strict=False))
 
     if not model_info.labels or not model_info.attributes:
         return {}
 
     result: dict[str, Any] = {}
-    for label, attribute in zip(model_info.labels, model_info.attributes):
+    for label, attribute in zip(model_info.labels, model_info.attributes, strict=False):
         value, unit = get_property_with_unit(model_data, label)
         if value is not None:
             if isinstance(value, (int, float)):

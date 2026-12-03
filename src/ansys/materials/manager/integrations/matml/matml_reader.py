@@ -172,6 +172,7 @@ class MatmlReader:
             "materials will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
         return self._materials
 
@@ -194,6 +195,7 @@ class MatmlReader:
             "transfer_ids will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
         return self._transfer_ids
 
@@ -210,6 +212,7 @@ class MatmlReader:
             "matml_file_path will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
         return self._matml_file_path
 
@@ -225,6 +228,7 @@ class MatmlReader:
             "get_material will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
 
         if name not in self._materials.keys():
@@ -245,6 +249,7 @@ class MatmlReader:
             The material model to map the properties to.
         property_set : dict
             The property set containing the MatML properties.
+
         Returns
         -------
         dict
@@ -268,7 +273,7 @@ class MatmlReader:
                         if self._unit_system is not None:
                             q = q.convert(self._unit_system, preferred_units=self._preferred_units)
                         quantities.append(q)
-        return dict(zip(attributes, quantities))
+        return dict(zip(attributes, quantities, strict=False))
 
     def is_supported(self, material_model: MaterialModel) -> bool:
         """
@@ -330,13 +335,13 @@ class MatmlReader:
                                 )
                                 independent_parameters.append(independent_param)
                         if len(independent_parameters) > 0:
-                            setattr(cls, "independent_parameters", independent_parameters)
+                            cls.independent_parameters = independent_parameters
                         if matml_strings.OPTIONS_VARIABLE_KEY in property_set.parameters.keys():
                             variable_options = property_set.parameters[
                                 matml_strings.OPTIONS_VARIABLE_KEY
                             ].qualifiers
                             interpolation_options = fill_interpolation_options(variable_options)
-                            setattr(cls, "interpolation_options", interpolation_options)
+                            cls.interpolation_options = interpolation_options
 
                         models.append(cls)
                 if not supported:

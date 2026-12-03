@@ -30,12 +30,12 @@ Requires the ``grantami`` extra::
 
 _MISSING: list[str] = []
 try:
-    import httpx  # noqa: F401
+    import httpx
 except ImportError:
     _MISSING.append("httpx")
 
 try:
-    import msal  # noqa: F401
+    import msal
 except ImportError:
     _MISSING.append("msal")
 
@@ -49,4 +49,4 @@ if _MISSING:
 from .rest_material_reader import RestMaterialReader
 from .rest_session_client import RestSessionClient
 
-__all__ = ["RestSessionClient", "RestMaterialReader"]
+__all__ = ["RestMaterialReader", "RestSessionClient"]

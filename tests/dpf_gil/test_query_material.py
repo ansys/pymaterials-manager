@@ -48,7 +48,7 @@ def dpf_server():
         as_global=True,
         config=ServerConfig(protocol=CommunicationProtocols.gRPC, grpc_mode=GrpcMode.Insecure),
     )
-    yield dpf_server
+    return dpf_server
 
 
 def test_gil_query_linear_elastic(dpf_server):
@@ -712,7 +712,7 @@ def test_gil_no_interpolation_options_algorithm(dpf_server):
     elasticity = variable_material.get_model_by_name("Elasticity")
     assert elasticity is not None
     with pytest.raises(
-        ValueError, match="Querying a material model with no interpolation options algorithm."
+        ValueError, match=r"Querying a material model with no interpolation options algorithm\."
     ):
         elasticity.query([0.25, 0.28, 0.4, 0.5], dpf_server=dpf_server)
 
