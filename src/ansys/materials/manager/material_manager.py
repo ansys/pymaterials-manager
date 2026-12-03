@@ -207,34 +207,46 @@ class MaterialManager:
         Parameters
         ----------
         material_dic : dict[str, Material]
-            Materials to add, keyed by name.
+            Materials to add.
         assign_new_ids : bool
             Assign new numeric material IDs after those already in use.
-
-        Raises
-        ------
-        Exception
-            If any of the materials is already present in the library.
         """
+        used_names = set(self.materials)
+        original_names = {material.name for material in material_dic.values()}
         for material in material_dic.values():
-            if material.name in self.materials:
-                raise Exception(
-                    (
-                        f"The materials were not added to the library as {material.name}",
-                        "is already present.",
-                    )
+            if material.name in used_names:
+                original_name = material.name
+                base_name = f"{original_name} ({material.guid})"
+                name = base_name
+                suffix = 2
+                while name in used_names or name in original_names:
+                    name = f"{base_name} ({suffix})"
+                    suffix += 1
+                material.name = name
+                self._logger.warning(
+                    "Material name %r already exists; imported as %r.",
+                    original_name,
+                    name,
                 )
+            used_names.add(material.name)
         if assign_new_ids:
-            used_ids = [
-                material.mat_id
-                for material in self.materials.values()
-                if isinstance(material.mat_id, int) and not isinstance(material.mat_id, bool)
-            ]
+            used_ids = []
+            for material in self.materials.values():
+                mat_id = material.mat_id
+                if isinstance(mat_id, bool):
+                    continue
+                if isinstance(mat_id, int):
+                    used_ids.append(mat_id)
+                elif isinstance(mat_id, str):
+                    try:
+                        used_ids.append(int(mat_id))
+                    except ValueError:
+                        pass
             next_id = max([0, *used_ids]) + 1
             for material in material_dic.values():
                 material.mat_id = next_id
                 next_id += 1
-        self._materials |= material_dic
+        self._materials.update((material.name, material) for material in material_dic.values())
 
     def write_to_matml(
         self,
@@ -268,10 +280,7 @@ class MaterialManager:
             preferred_units = self._preferred_units
         matml_reader = MatmlReader(path, unit_system=unit_system, preferred_units=preferred_units)
         material_dic = matml_reader.convert_matml_materials()
-        if not self.materials:
-            self._materials = material_dic
-        else:
-            self._add_library(material_dic)
+        self._add_library(material_dic)
         print("The materials were correctly read from the provided xml file.")
 
     def write_to_mapdl(

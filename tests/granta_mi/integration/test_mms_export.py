@@ -46,8 +46,9 @@ def test_export_material_by_record_history_guid(grantami_mms_client):
     )
 
     materials = GrantaMaterialReader(export).convert_materials()
-    assert set(materials) == {"250 maraging steel, maraged at 900F"}
-    material = materials["250 maraging steel, maraged at 900F"]
+    assert set(materials) == {RECORD_HISTORY_GUID}
+    material = materials[RECORD_HISTORY_GUID]
+    assert material.name == "250 maraging steel, maraged at 900F"
     assert isinstance(material, Material)
     assert material.mat_id == 1
     assert material.guid == RECORD_HISTORY_GUID
@@ -114,6 +115,15 @@ def test_export_material_in_unit_system(
     density = models["density"].properties[0]
     assert density.numeric_value == pytest.approx(expected_density)
     assert density.unit == expected_unit
+
+    converted = GrantaMaterialReader(export).convert_materials()[RECORD_HISTORY_GUID]
+    converted_density = converted.get_model_by_name("Density").density
+    assert converted_density.value[0] == pytest.approx(expected_density)
+    assert converted_density.to("kg m^-3").value[0] == pytest.approx(7916.3510550063405)
+    elasticity = converted.get_model_by_name("Elasticity")
+    assert isinstance(elasticity.youngs_modulus, TabularQuantity)
+    assert elasticity.youngs_modulus.values.to("Pa").value[0] == pytest.approx(194782103921.27917)
+    assert elasticity.poissons_ratio.value[0] == pytest.approx(0.31626325723752235)
 
 
 @pytest.mark.integration

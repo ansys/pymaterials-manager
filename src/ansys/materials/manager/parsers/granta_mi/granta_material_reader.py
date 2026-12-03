@@ -160,16 +160,24 @@ class GrantaMaterialReader:
         Returns
         -------
         dict[str, Material]
-            Mapping of material name to the populated
+            Mapping of Granta material GUID to the populated
             :class:`~ansys.materials.manager._models.material.Material` object.
         """
         materials: dict[str, Material] = {}
         material_index = 1
 
         _logger.debug("Beginning material conversion from REST response.")
+        issues = self._export_response.issues
+        if _is_set(issues) and issues is not None:
+            for field in issues.swagger_types:
+                details = getattr(issues, field)
+                if _is_set(details) and details:
+                    _logger.warning("Granta MI export issue %s: %s", field, details)
         for material_data in self._iter_materials(self._export_response):
             material = self.visit_material(material_data, material_index)
-            materials[material.name] = material
+            if material.guid in materials:
+                raise GrantaMIError(f"Duplicate Granta MI material GUID: {material.guid}")
+            materials[material.guid] = material
             material_index += 1
 
         _logger.info("Converted %d material(s) from REST response.", len(materials))

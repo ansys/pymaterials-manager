@@ -392,7 +392,7 @@ class TestDimensionalityPreference:
         )
 
         result = GrantaMaterialReader(raw).convert_materials()
-        model = result["Steel"].get_model_by_name("Tensile Strength, Ultimate")
+        model = result["mat-1"].get_model_by_name("Tensile Strength, Ultimate")
         assert model is not None
         assert not isinstance(model.tensile_strength_ultimate, TabularQuantity)
         assert model.tensile_strength_ultimate.value[0] == pytest.approx(480e6)
@@ -417,7 +417,7 @@ class TestDimensionalityPreference:
         )
 
         result = GrantaMaterialReader(raw).convert_materials()
-        model = result["Steel"].get_model_by_name("Tensile Strength, Yield")
+        model = result["mat-1"].get_model_by_name("Tensile Strength, Yield")
         assert model is not None
         assert not isinstance(model.tensile_strength_yield, TabularQuantity)
         assert model.tensile_strength_yield.value[0] == pytest.approx(310e6)
@@ -449,7 +449,7 @@ class TestDimensionalityPreference:
         ):
             result = GrantaMaterialReader(raw).convert_materials()
 
-        density_model = result["Steel"].get_model_by_name("Density")
+        density_model = result["mat-1"].get_model_by_name("Density")
         assert density_model is not None
         assert isinstance(density_model.density, TabularQuantity)
         assert len(density_model.density.value) == 2
@@ -486,7 +486,7 @@ class TestDimensionalityPreference:
         ):
             result = GrantaMaterialReader(raw).convert_materials()
 
-        assert result["Steel"].get_model_by_name("Density") is None
+        assert result["mat-1"].get_model_by_name("Density") is None
         assert any(
             "equal dimensionality" in r.message
             for r in caplog.records
@@ -532,7 +532,7 @@ class TestDimensionalityPreference:
         with caplog.at_level(logging.WARNING):
             result = GrantaMaterialReader(raw).convert_materials()
 
-        assert "Steel" in result
+        assert "mat-1" in result
         assert any(
             "unit" in r.message.lower() for r in caplog.records if r.levelno == logging.WARNING
         )
@@ -572,7 +572,7 @@ class TestMultilinearHardening:
     def model(self, section):
         raw = minimal_json(models=[section])
         result = GrantaMaterialReader(raw).convert_materials()
-        return result["Steel"].get_model_by_name("Isotropic Hardening")
+        return result["mat-1"].get_model_by_name("Isotropic Hardening")
 
     def test_model_is_populated(self, model):
         """The IsotropicHardening model should be present in the material."""
@@ -605,7 +605,7 @@ class TestMultilinearHardening:
     def test_broad_coverage_payload_includes_hardening(self):
         """BROAD_COVERAGE_PAYLOAD should produce an IsotropicHardening model."""
         result = GrantaMaterialReader(BROAD_COVERAGE_PAYLOAD).convert_materials()
-        material = result.get("Synthetic Carbon Steel")
+        material = result.get("00000000-0000-0000-0000-000000000002")
         assert material is not None
         model = material.get_model_by_name("Isotropic Hardening")
         assert model is not None

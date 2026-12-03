@@ -40,5 +40,5 @@ def test_mms_export_response_converts_to_materials(_clean_model_maps):
     export = minimal_export(models=[density_model_section(7850.0)])
     materials = GrantaMaterialReader(export).convert_materials()
 
-    assert "Steel" in materials
-    assert materials["Steel"].models[0].__class__ is Density
+    assert "mat-1" in materials
+    assert materials["mat-1"].models[0].__class__ is Density

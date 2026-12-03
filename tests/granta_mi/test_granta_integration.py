@@ -127,7 +127,7 @@ class TestIntegration:
         _register_all_tabular_models()
 
         result = GrantaMaterialReader(MIXED_TEMPERATURE_GRIDS_PAYLOAD).convert_materials()
-        mat = result["Synthetic Alloy A"]
+        mat = result["00000000-0000-0000-0000-000000000001"]
 
         density_model = mat.get_model_by_name("Density")
         assert density_model is not None
@@ -162,8 +162,8 @@ class TestIntegration:
         ):
             result = GrantaMaterialReader(BROAD_COVERAGE_PAYLOAD).convert_materials()
 
-        assert "Synthetic Carbon Steel" in result
-        mat = result["Synthetic Carbon Steel"]
+        assert "00000000-0000-0000-0000-000000000002" in result
+        mat = result["00000000-0000-0000-0000-000000000002"]
         assert mat.mat_id == 1
         assert mat.guid == "00000000-0000-0000-0000-000000000002"
 

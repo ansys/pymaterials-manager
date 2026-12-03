@@ -207,11 +207,11 @@ class TestEndToEndWithDefaultMaps:
     @pytest.fixture(autouse=True)
     def _result(self):
         self.result = GrantaMaterialReader(_Z_99_PAYLOAD).convert_materials()
-        self.mat = self.result["Synthetic Alloy Z-99"]
+        self.mat = self.result["deadbeef-cafe-4321-abcd-000011112222"]
 
     def test_value_envelope_unwrapped(self):
         """Reader should unwrap the {'value': '...', 'id': 1} envelope automatically."""
-        assert "Synthetic Alloy Z-99" in self.result
+        assert self.result["deadbeef-cafe-4321-abcd-000011112222"].name == "Synthetic Alloy Z-99"
 
     def test_material_id(self):
         assert self.mat.mat_id == 1

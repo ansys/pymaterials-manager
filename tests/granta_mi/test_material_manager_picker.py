@@ -122,6 +122,27 @@ def test_read_from_granta_material_picker_assigns_unused_id(mock_session_client,
     assert manager.materials["Steel"].guid == "guid-1"
 
 
+def test_read_from_granta_material_picker_disambiguates_name(
+    mock_session_client, mock_reader, caplog
+):
+    manager = MaterialManager()
+    existing = Material(name="Steel", material_id=7)
+    manager._materials = {"Steel": existing}
+    mock_reader.convert_materials.return_value = {
+        "guid-1": Material(name="Steel", material_id=1, guid="guid-1")
+    }
+
+    with patch("webbrowser.open"):
+        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    assert manager.materials["Steel"] is existing
+    imported = manager.materials["Steel (guid-1)"]
+    assert imported.name == "Steel (guid-1)"
+    assert imported.guid == "guid-1"
+    assert imported.mat_id == 8
+    assert "Steel (guid-1)" in caplog.text
+
+
 def test_read_from_granta_material_picker_returns_none(mock_session_client, mock_reader):
     """read_from_granta_material_picker should return None (adds to library in place)."""
     manager = MaterialManager()

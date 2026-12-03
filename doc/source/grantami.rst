@@ -231,6 +231,14 @@ Lower-level picker session with the factory:
        export_data = client.fetch_data()
        materials = GrantaMaterialReader(export_data).convert_materials()
 
+The reader returns a dictionary keyed by Granta material GUID. The higher-level
+``MaterialManager`` remains keyed by name. When an imported name is already in use,
+the manager appends the material GUID and logs a warning. If that name is also in use,
+it adds a numeric suffix.
+
+To rename a material later, update both its ``name`` and its key in
+``manager.materials``, taking care to choose an unused name.
+
 ``GrantaPickerClientBuilder.connect()`` authenticates, creates a server session, and returns a
 client ready for the picker UI. ``GrantaMmsClientBuilder.connect()`` authenticates only; the
 first :meth:`~ansys.materials.manager.parsers.granta_mi.GrantaMmsClient.export_models` call

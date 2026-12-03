@@ -68,14 +68,14 @@ class TestConvertMaterials:
         """convert_materials should read 'materialName' from the Granta MI schema."""
         raw = minimal_export(name="Aluminium")
         result = GrantaMaterialReader(raw).convert_materials()
-        assert "Aluminium" in result
+        assert result["mat-1"].name == "Aluminium"
 
     def test_convert_materials_reads_material_id(self):
         """convert_materials should read 'materialId' from the Granta MI schema."""
         raw = minimal_export(name="Copper", material_id="cu-42")
         result = GrantaMaterialReader(raw).convert_materials()
-        assert result["Copper"].mat_id == 1
-        assert result["Copper"].guid == "cu-42"
+        assert result["cu-42"].mat_id == 1
+        assert result["cu-42"].guid == "cu-42"
 
     def test_convert_materials_multiple_materials(self):
         """All materials in the response should be deserialized."""
@@ -88,11 +88,50 @@ class TestConvertMaterials:
             }
         )
         result = GrantaMaterialReader(raw).convert_materials()
-        assert set(result.keys()) == {"Mat A", "Mat B"}
-        assert [(result[name].mat_id, result[name].guid) for name in ("Mat A", "Mat B")] == [
+        assert set(result.keys()) == {"mat-a", "mat-b"}
+        assert [(result[name].mat_id, result[name].guid) for name in ("mat-a", "mat-b")] == [
             (1, "mat-a"),
             (2, "mat-b"),
         ]
+
+    def test_duplicate_names_are_retained_by_guid(self):
+        raw = {
+            "materials": [
+                {"materialName": "Steel", "materialId": "guid-1", "models": []},
+                {"materialName": "Steel", "materialId": "guid-2", "models": []},
+            ]
+        }
+        result = GrantaMaterialReader(raw).convert_materials()
+        assert set(result) == {"guid-1", "guid-2"}
+        assert [material.name for material in result.values()] == ["Steel", "Steel"]
+
+    def test_duplicate_guid_is_rejected(self):
+        raw = {
+            "materials": [
+                {"materialName": "Steel", "materialId": "guid-1", "models": []},
+                {"materialName": "Copper", "materialId": "guid-1", "models": []},
+            ]
+        }
+        with pytest.raises(GrantaMIError, match="Duplicate Granta MI material GUID"):
+            GrantaMaterialReader(raw).convert_materials()
+
+    def test_export_issues_warn_without_discarding_successes(self, caplog):
+        raw = {
+            "issues": {
+                "missingRecordHistoryGuids": ["missing-guid"],
+                "unresolvedMmds": {"guid-1": ["missing-model"]},
+                "otherMessages": [],
+            },
+            "materials": [{"materialName": "Steel", "materialId": "guid-1", "models": []}],
+        }
+        with caplog.at_level(logging.WARNING):
+            result = GrantaMaterialReader(raw).convert_materials()
+        assert result["guid-1"].name == "Steel"
+        assert "missing_record_history_guids" in caplog.text
+        assert "missing-guid" in caplog.text
+        assert "unresolved_mmds" in caplog.text
+        assert "missing-model" in caplog.text
+        assert "other_messages" not in caplog.text
 
     def test_visit_material_model_dispatches_on_model_id(self):
         """_iter_model_sections should dispatch on 'modelId' via MODEL_ID_MAP."""
@@ -104,7 +143,7 @@ class TestConvertMaterials:
         raw = minimal_export(models=[density_model_section(7850.0)])
         result = GrantaMaterialReader(raw).convert_materials()
 
-        density_model = result["Steel"].get_model_by_name("Density")
+        density_model = result["mat-1"].get_model_by_name("Density")
         assert density_model is not None
         assert density_model.density.value[0] == pytest.approx(7850.0)
         assert density_model.density.unit == "kg m^-3"
@@ -118,7 +157,7 @@ class TestConvertMaterials:
         )
         raw = minimal_export(models=[density_model_section(2700.0)])
         result = GrantaMaterialReader(raw).convert_materials()
-        assert result["Steel"].get_model_by_name("Density").density.value[0] == pytest.approx(
+        assert result["mat-1"].get_model_by_name("Density").density.value[0] == pytest.approx(
             2700.0
         )
 
@@ -134,7 +173,7 @@ class TestConvertMaterials:
         raw = minimal_export(models=[density_model_section(1000.0)])
         result = GrantaMaterialReader(raw).convert_materials()
 
-        density_model = result["Steel"].get_model_by_name("Density")
+        density_model = result["mat-1"].get_model_by_name("Density")
         assert density_model is not None
         assert density_model.density == pytest.approx(2000.0)
 
@@ -150,7 +189,7 @@ class TestConvertMaterials:
             warnings.simplefilter("always")
             result = GrantaMaterialReader(raw).convert_materials()
 
-        assert len(result["Steel"].models) == 0
+        assert len(result["mat-1"].models) == 0
         assert len(caught) == 0, f"Unexpected warnings: {[str(w.message) for w in caught]}"
 
     def test_unknown_model_id_emits_logger_warning(self, caplog):
@@ -172,8 +211,8 @@ class TestConvertMaterials:
             models=[{"modelId": "some.future.model", "modelName": "Future Model", "properties": []}]
         )
         result = GrantaMaterialReader(raw).convert_materials()
-        assert "Steel" in result
-        assert len(result["Steel"].models) == 0
+        assert "mat-1" in result
+        assert len(result["mat-1"].models) == 0
 
     def test_visit_material_model_warns_when_class_not_in_material_model_map(self):
         """visit_material_model should warn when the class has no entry in MATERIAL_MODEL_MAP."""
@@ -198,9 +237,9 @@ class TestConvertMaterials:
 
         result = GrantaMaterialReader(wrapped).convert_materials()
 
-        assert "Steel" in result
-        assert result["Steel"].mat_id == 1
-        assert result["Steel"].guid == "s-1"
+        assert "s-1" in result
+        assert result["s-1"].mat_id == 1
+        assert result["s-1"].guid == "s-1"
 
 
 class TestSyntheticPayload:
@@ -212,9 +251,12 @@ class TestSyntheticPayload:
             export_response_from_dict(SYNTHETIC_VALUE_SECTION)
         ).convert_materials()
 
-        assert "Test Alloy X-7" in result
-        assert result["Test Alloy X-7"].mat_id == 1
-        assert result["Test Alloy X-7"].guid == "c0ffee00-0000-4242-beef-123456789abc"
+        assert "c0ffee00-0000-4242-beef-123456789abc" in result
+        assert result["c0ffee00-0000-4242-beef-123456789abc"].mat_id == 1
+        assert (
+            result["c0ffee00-0000-4242-beef-123456789abc"].guid
+            == "c0ffee00-0000-4242-beef-123456789abc"
+        )
 
     def test_real_payload_skips_unregistered_models_with_warning(self, caplog):
         with caplog.at_level(
@@ -225,8 +267,8 @@ class TestSyntheticPayload:
                 export_response_from_dict(SYNTHETIC_VALUE_SECTION)
             ).convert_materials()
 
-        assert "Test Alloy X-7" in result
-        assert result["Test Alloy X-7"].models == []
+        assert "c0ffee00-0000-4242-beef-123456789abc" in result
+        assert result["c0ffee00-0000-4242-beef-123456789abc"].models == []
 
         warned_ids = {
             r.message.split("'")[1] for r in caplog.records if r.levelno == logging.WARNING
@@ -244,7 +286,7 @@ class TestSyntheticPayload:
         result = GrantaMaterialReader(
             export_response_from_dict(SYNTHETIC_VALUE_SECTION)
         ).convert_materials()
-        density_model = result["Test Alloy X-7"].get_model_by_name("Density")
+        density_model = result["c0ffee00-0000-4242-beef-123456789abc"].get_model_by_name("Density")
 
         assert density_model is not None
         assert density_model.density.value[0] == pytest.approx(3210.5)
@@ -258,7 +300,7 @@ class TestSyntheticPayload:
         density["properties"][0]["unit"] = "Mg/m^3"
 
         result = GrantaMaterialReader(minimal_export(models=[density])).convert_materials()
-        density_model = result["Steel"].get_model_by_name("Density")
+        density_model = result["mat-1"].get_model_by_name("Density")
 
         assert density_model is not None
         assert density_model.density.value[0] == pytest.approx(7.9163510550063405)
@@ -274,7 +316,7 @@ class TestSyntheticPayload:
         result = GrantaMaterialReader(
             export_response_from_dict(SYNTHETIC_VALUE_SECTION)
         ).convert_materials()
-        sh_model = result["Test Alloy X-7"].get_model_by_name("Specific Heat")
+        sh_model = result["c0ffee00-0000-4242-beef-123456789abc"].get_model_by_name("Specific Heat")
 
         assert sh_model is not None
         assert sh_model.specific_heat.value[0] == pytest.approx(875.0)
@@ -290,7 +332,9 @@ class TestSyntheticPayload:
         result = GrantaMaterialReader(
             export_response_from_dict(SYNTHETIC_VALUE_SECTION)
         ).convert_materials()
-        tc_model = result["Test Alloy X-7"].get_model_by_name("Thermal Conductivity")
+        tc_model = result["c0ffee00-0000-4242-beef-123456789abc"].get_model_by_name(
+            "Thermal Conductivity"
+        )
 
         assert tc_model is not None
         assert tc_model.thermal_conductivity.value[0] == pytest.approx(42.0)
@@ -312,7 +356,7 @@ class TestSyntheticPayload:
         result = GrantaMaterialReader(
             export_response_from_dict(SYNTHETIC_VALUE_SECTION)
         ).convert_materials()
-        mat = result["Test Alloy X-7"]
+        mat = result["c0ffee00-0000-4242-beef-123456789abc"]
 
         assert mat.get_model_by_name("Density") is not None
         assert mat.get_model_by_name("Specific Heat") is not None
@@ -344,8 +388,8 @@ class TestSyntheticPayload:
         with caplog.at_level(logging.WARNING):
             result = GrantaMaterialReader(raw).convert_materials()
 
-        assert "Steel" in result
-        density_model = result["Steel"].get_model_by_name("Density")
+        assert "mat-1" in result
+        density_model = result["mat-1"].get_model_by_name("Density")
         assert density_model is not None
         assert density_model.density is None
         assert any("furlong/fortnight^3" in r.message for r in caplog.records)

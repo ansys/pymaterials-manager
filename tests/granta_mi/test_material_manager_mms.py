@@ -127,21 +127,117 @@ def test_read_from_granta_mms_assigns_unused_ids(mock_mms_client, mock_reader):
     )
 
 
-def test_read_from_granta_mms_duplicate_name_does_not_change_ids(mock_mms_client, mock_reader):
+def test_read_from_granta_mms_disambiguates_existing_name(mock_mms_client, mock_reader, caplog):
     manager = MaterialManager()
     existing = Material(name="Steel", material_id=4)
     incoming = Material(name="Steel", material_id=1, guid="guid-1")
     manager._materials = {"Steel": existing}
     mock_reader.convert_materials.return_value = {"Steel": incoming}
 
-    with pytest.raises(Exception, match="already present"):
-        manager.read_from_granta_mms(
-            granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
-        )
-
-    assert manager.materials == {"Steel": existing}
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+    assert manager.materials == {"Steel": existing, "Steel (guid-1)": incoming}
     assert existing.mat_id == 4
-    assert incoming.mat_id == 1
+    assert incoming.mat_id == 5
+    assert incoming.name == "Steel (guid-1)"
+    assert incoming.guid == "guid-1"
+    assert "Steel (guid-1)" in caplog.text
+
+
+def test_read_from_granta_mms_disambiguates_duplicate_names_in_export(mock_mms_client, caplog):
+    from .common import export_response_from_dict
+
+    mock_mms_client.export_models.return_value = export_response_from_dict(
+        {
+            "materials": [
+                {"materialName": "Steel", "materialId": "guid-1", "models": []},
+                {"materialName": "Steel", "materialId": "guid-2", "models": []},
+            ]
+        }
+    )
+    manager = MaterialManager()
+    existing = Material(name="Existing", material_id=4)
+    manager._materials = {"Existing": existing}
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+    assert set(manager.materials) == {"Existing", "Steel", "Steel (guid-2)"}
+    assert existing.mat_id == 4
+    assert manager.materials["Steel"].guid == "guid-1"
+    assert manager.materials["Steel"].mat_id == 5
+    assert manager.materials["Steel (guid-2)"].guid == "guid-2"
+    assert manager.materials["Steel (guid-2)"].mat_id == 6
+    assert "Steel (guid-2)" in caplog.text
+
+
+def test_read_from_granta_mms_preserves_other_original_names(mock_mms_client):
+    from .common import export_response_from_dict
+
+    mock_mms_client.export_models.return_value = export_response_from_dict(
+        {
+            "materials": [
+                {"materialName": "Steel", "materialId": "guid-1", "models": []},
+                {"materialName": "Steel", "materialId": "guid-2", "models": []},
+                {"materialName": "Steel (guid-2)", "materialId": "guid-3", "models": []},
+            ]
+        }
+    )
+    manager = MaterialManager()
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+    assert manager.materials["Steel"].guid == "guid-1"
+    assert manager.materials["Steel (guid-2) (2)"].guid == "guid-2"
+    assert manager.materials["Steel (guid-2)"].guid == "guid-3"
+
+
+def test_read_from_granta_mms_suffixes_preexisting_guid_name(mock_mms_client, mock_reader):
+    manager = MaterialManager()
+    manager._materials = {
+        "Steel": Material(name="Steel", material_id=1),
+        "Steel (guid-1)": Material(name="Steel (guid-1)", material_id=2),
+    }
+    mock_reader.convert_materials.return_value = {
+        "guid-1": Material(name="Steel", material_id=1, guid="guid-1")
+    }
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+    assert manager.materials["Steel (guid-1) (2)"].guid == "guid-1"
+    assert manager.materials["Steel (guid-1) (2)"].mat_id == 3
+
+
+def test_read_from_granta_mms_warns_about_partial_export(mock_mms_client, caplog):
+    from .common import export_response_from_dict
+
+    mock_mms_client.export_models.return_value = export_response_from_dict(
+        {
+            "issues": {"missingRecordHistoryGuids": ["missing-guid"]},
+            "materials": [{"materialName": "Steel", "materialId": "guid-1", "models": []}],
+        }
+    )
+    manager = MaterialManager()
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+    assert manager.materials["Steel"].guid == "guid-1"
+    assert "missing-guid" in caplog.text
+
+
+@pytest.mark.parametrize("existing_id", ["1", "001", " +1 ", "-1"])
+def test_read_from_granta_mms_reserves_numeric_string_ids(
+    mock_mms_client, mock_reader, existing_id
+):
+    manager = MaterialManager()
+    manager._materials = {"Existing": Material(name="Existing", material_id=existing_id)}
+    mock_reader.convert_materials.return_value = {
+        "guid-1": Material(name="Steel", material_id=1, guid="guid-1")
+    }
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+    assert manager.materials["Steel"].mat_id == max(0, int(existing_id)) + 1
 
 
 def test_read_from_granta_mms_propagates_export_error(mock_mms_client, mock_reader):
