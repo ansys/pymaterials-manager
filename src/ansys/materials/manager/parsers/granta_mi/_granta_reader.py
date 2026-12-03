@@ -64,14 +64,27 @@ _logger = logging.getLogger(__name__)
 _GRANTA_MI_UNIT_MAP: Final[dict[str, str]] = {
     "kg/m^3": "kg m^-3",
     "Mg/m^3": "Mg m^-3",
+    "lb/in^3": "lb in^-3",
     "Pa": "Pa",
+    "MPa": "MPa",
+    "GPa": "GPa",
+    "psi": "psi",
     "W/m.\N{DEGREE SIGN}C": "W m^-1 K^-1",
     "J/kg.\N{DEGREE SIGN}C": "J kg^-1 K^-1",
+    "BTU/lb.\N{DEGREE SIGN}F": "BTU lb^-1 R^-1",
+    "BTU/hr.ft.\N{DEGREE SIGN}F": "BTU h^-1 ft^-1 R^-1",
     "strain/\N{DEGREE SIGN}C": "K^-1",
+    "strain/\N{DEGREE SIGN}F": "R^-1",
+    "\N{MICRO SIGN}strain/\N{DEGREE SIGN}C": "K^-1",
+    "\N{MICRO SIGN}strain/\N{DEGREE SIGN}F": "R^-1",
     "strain": "",
+    "% strain": "",
     "\N{DEGREE SIGN}C": "C",
+    "\N{DEGREE SIGN}F": "F",
     "K": "K",
     "ohm.m": "ohm m",
+    "ohm.ft": "ohm ft",
+    "\N{MICRO SIGN}ohm.cm": "uohm cm",
 }
 """
 Maps Granta MI unit strings to their ``ansys.units`` equivalents.
@@ -180,6 +193,13 @@ def _make_quantity_array(values: list[float], granta_unit: str | None) -> Quanti
             mapped_unit = _GRANTA_MI_UNIT_MAP[granta_unit]
         except KeyError as e:
             raise KeyError(f"No mapping available for Granta MI unit symbol {granta_unit}.") from e
+    if granta_unit == "% strain":
+        values = [value * 0.01 for value in values]
+    elif granta_unit in (
+        "\N{MICRO SIGN}strain/\N{DEGREE SIGN}C",
+        "\N{MICRO SIGN}strain/\N{DEGREE SIGN}F",
+    ):
+        values = [value * 1e-6 for value in values]
     return Quantity(value=values, units=mapped_unit)
 
 

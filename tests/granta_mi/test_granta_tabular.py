@@ -82,6 +82,34 @@ class TestTabularReader:
         tabular_quantity = get_tabular_property(section, "Density")
         assert tabular_quantity is None
 
+    def test_scaled_units_in_tabular_columns(self):
+        section = {
+            "properties": [
+                {
+                    "name": "Stress",
+                    "columns": [
+                        {
+                            "name": "Stress",
+                            "unit": "psi",
+                            "isFreeParameter": False,
+                            "numericValues": [1.0, 2.0],
+                        },
+                        {
+                            "name": "Strain",
+                            "unit": "% strain",
+                            "isFreeParameter": True,
+                            "numericValues": [1.0, 5.0],
+                        },
+                    ],
+                }
+            ]
+        }
+        quantity = get_tabular_property(section, "Stress")
+        assert list(quantity.values.to("Pa").value) == pytest.approx(
+            [6894.75729317, 13789.51458634]
+        )
+        assert list(quantity.independent_parameters[0].values.value) == pytest.approx([0.01, 0.05])
+
     def test_get_tabular_property_from_shared_columns(self):
         section = {
             "properties": [

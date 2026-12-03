@@ -41,7 +41,10 @@ from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_MAP,
 )
-from ansys.materials.manager.parsers.granta_mi._granta_reader import get_property_with_unit
+from ansys.materials.manager.parsers.granta_mi._granta_reader import (
+    _make_quantity,
+    get_property_with_unit,
+)
 from ansys.materials.manager.parsers.granta_mi.granta_material_reader import GrantaMaterialReader
 
 from .common import (
@@ -370,3 +373,26 @@ class TestSyntheticPayload:
 
         with pytest.raises(GrantaMIError, match="missing required field"):
             GrantaMaterialReader(raw).convert_materials()
+
+
+@pytest.mark.parametrize(
+    "granta_unit,target_unit,expected",
+    [
+        ("lb/in^3", "kg m^-3", 27679.9047102),
+        ("psi", "Pa", 6894.75729317),
+        ("MPa", "Pa", 1e6),
+        ("GPa", "Pa", 1e9),
+        ("ohm.ft", "ohm m", 0.3048),
+        ("\u00b5ohm.cm", "ohm m", 1e-8),
+        ("BTU/lb.\u00b0F", "J kg^-1 K^-1", 4186.80058485),
+        ("BTU/hr.ft.\u00b0F", "W m^-1 K^-1", 1.73073491),
+        ("strain/\u00b0F", "K^-1", 1.8),
+        ("\u00b5strain/\u00b0C", "K^-1", 1e-6),
+        ("\u00b5strain/\u00b0F", "K^-1", 1.8e-6),
+        ("% strain", "", 0.01),
+        ("\u00b0F", "C", -17.22222222),
+    ],
+)
+def test_granta_units_convert_to_expected_values(granta_unit, target_unit, expected):
+    quantity = _make_quantity(1.0, granta_unit)
+    assert quantity.to(target_unit).value[0] == pytest.approx(expected)
