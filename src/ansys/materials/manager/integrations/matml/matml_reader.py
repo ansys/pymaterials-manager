@@ -30,9 +30,9 @@ import warnings
 from ansys.units import PreferredUnits, Quantity, UnitSystem
 from defusedxml.ElementTree import fromstring
 
-from . import _matml_strings as matml_strings
 from ... import models as _models_package
 from ...models import Material, MaterialModel
+from . import _matml_strings as matml_strings
 from ._matml_model_map import MATERIAL_MODEL_MAP
 from ._matml_parser import (
     fill_independent_parameter,

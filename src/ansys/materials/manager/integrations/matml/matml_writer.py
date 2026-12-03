@@ -26,7 +26,6 @@ import xml.etree.ElementTree as ET  # nosec B405
 
 from ansys.units import PreferredUnits, Quantity, UnitSystem
 
-from . import _matml_strings as _matml_strings
 from ...models import (
     IndependentParameter,
     InterpolationOptions,
@@ -38,6 +37,7 @@ from ...models import (
 from .._common import _PATH_TYPE
 from ..base_visitor import BaseVisitor
 from ..material_model_writer_visitor import UnsupportedMaterialModelError
+from . import _matml_strings as _matml_strings
 from ._matml_model_map import MATERIAL_MODEL_MAP
 from ._matml_parser import (
     convert_to_float_string,

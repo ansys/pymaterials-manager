@@ -318,7 +318,7 @@ def _get_field_variables(
     independent_values_units = []
     for independent_parameter in independent_parameters:
         if independent_parameter.name in PREDIFINED_TB_FIELDS.keys():
-            parameters_str += f"{independent_parameter.name} = '{PREDIFINED_TB_FIELDS[independent_parameter.name]}' ! {independent_parameter.name}"  # noqa_ E501
+            parameters_str += f"{independent_parameter.name} = '{PREDIFINED_TB_FIELDS[independent_parameter.name]}' ! {independent_parameter.name}"  # noqa: E501
         else:
             parameters_str += USER_DEFINED_TB_FIELDS.format(
                 name=independent_parameter.name,
@@ -426,7 +426,7 @@ def write_table_value_per_temperature(
     TBTEMP,78
     TBDATA,1,1.2,0.8,0.5,0.12,0.23,0.23
     """
-    table_str = f"{temperature_parameter.name} = '{PREDIFINED_TB_FIELDS[temperature_parameter.name]}' ! {temperature_parameter.name}\n"  # noqa_ E501
+    table_str = f"{temperature_parameter.name} = '{PREDIFINED_TB_FIELDS[temperature_parameter.name]}' ! {temperature_parameter.name}\n"  # noqa: E501
     line = TB.format(lab=label, matid=material_id, tbopt=tb_opt)
     if tb_opt == "PC":
         line = line[:-5] + line[-4:]

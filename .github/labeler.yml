@@ -4,7 +4,7 @@ Documentation:
 
 Maintenance:
 - changed-files:
-  - any-glob-to-any-file: ['.github/**/*', 'codecov.yml', '.flake8', 'pyproject.toml']
+  - any-glob-to-any-file: ['.github/**/*', 'codecov.yml', 'pyproject.toml']
 
 Dependencies:
 - changed-files:

@@ -152,7 +152,7 @@ def map_to_anisotropic_elasticity(property_set: dict) -> tuple[list[str], list[Q
         values, units = get_data_and_unit(column_values)
         for i in range(6):
             if j >= i:
-                attribute_name = f"c_{i+1}{j+1}"
+                attribute_name = f"c_{i + 1}{j + 1}"
                 attributes.append(attribute_name)
                 quantities.append(Quantity(value=[values[i]], units=units))
     return attributes, quantities

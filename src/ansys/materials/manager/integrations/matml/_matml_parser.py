@@ -28,9 +28,9 @@ import xml.etree.ElementTree as ET  # nosec B405
 
 from ansys.units import PreferredUnits, Quantity, Unit, UnitSystem
 
-from . import _matml_strings as matml_strings
 from ... import models as _models_package
 from ...models import IndependentParameter, InterpolationOptions, ModelQualifier
+from . import _matml_strings as matml_strings
 
 MODEL_NAMESPACE = f"{_models_package.__name__}."
 
