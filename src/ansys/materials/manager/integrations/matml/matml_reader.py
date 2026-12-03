@@ -25,6 +25,7 @@
 import os
 from pydoc import locate
 from typing import Optional, Union
+import uuid
 import warnings
 
 from ansys.units import PreferredUnits, Quantity, UnitSystem
@@ -125,7 +126,7 @@ class MatmlReader:
         return {
             material_id: {
                 "material": materials[material_id],
-                "transfer_id": transfer_ids[material_id],
+                "transfer_id": transfer_ids.get(material_id) or str(uuid.uuid4()),
             }
             for material_id in materials
         }
