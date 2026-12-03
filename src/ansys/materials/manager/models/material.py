@@ -23,7 +23,6 @@
 """Material definition holding a collection of material models."""
 
 from collections import Counter
-from typing import List
 import uuid
 
 from ansys.units import PreferredUnits, UnitSystem
@@ -40,7 +39,7 @@ class Material:
     """
 
     name: str
-    models: List[MaterialModel]
+    models: list[MaterialModel]
     _mat_id: str
     _guid: str
 

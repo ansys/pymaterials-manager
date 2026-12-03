@@ -130,7 +130,7 @@ def test_isotropic_hardening_multilinear_constant():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(ISOTROPIC_HARDENING_MULTILINEAR_CONSTANT, "r") as file:
+    with open(ISOTROPIC_HARDENING_MULTILINEAR_CONSTANT) as file:
         data = file.read()
     assert data == material_strings[0]
 
@@ -537,7 +537,7 @@ def test_isotropic_hardening_multilinear_variable():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(ISOTROPIC_HARDENING_MULTILINEAR_VARIABLE, "r") as file:
+    with open(ISOTROPIC_HARDENING_MULTILINEAR_VARIABLE) as file:
         data = file.read()
         assert data == material_strings[0]
 

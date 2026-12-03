@@ -23,7 +23,6 @@
 """Writer that converts materials into MatML XML."""
 
 from functools import singledispatchmethod
-from typing import Optional
 import xml.etree.ElementTree as ET  # nosec B405
 
 from ansys.units import PreferredUnits, Quantity, UnitSystem
@@ -417,8 +416,8 @@ class MatmlWriter(BaseVisitor):
     def write(
         self,
         path: _PATH_TYPE,
-        indent: Optional[bool] = False,
-        xml_declaration: Optional[bool] = False,
+        indent: bool | None = False,
+        xml_declaration: bool | None = False,
     ) -> None:
         """
         Write a MatML (engineering data XML format) representation of materials to file.

@@ -24,7 +24,6 @@
 
 import os
 from pydoc import locate
-from typing import Optional, Union
 import warnings
 
 from ansys.units import PreferredUnits, Quantity, UnitSystem
@@ -44,7 +43,7 @@ from ._matml_parser import (
     read_transfer_ids,
 )
 
-_PATH_TYPE = Union[str, os.PathLike]
+_PATH_TYPE = str | os.PathLike
 MODEL_NAMESPACE = f"{_models_package.__name__}."
 
 
@@ -88,7 +87,7 @@ class MatmlReader:
             raise RuntimeError(f"Cannot initialize MatmlReader {file_path}. File does not exist!")
         self.parse_from_file()
 
-    def _parse_text(self, matml_content: str) -> dict[str, Union[str, dict]]:
+    def _parse_text(self, matml_content: str) -> dict[str, str | dict]:
         """Read MatML (engineering data XML) data from a string.
 
         Returns the material information and the workbench transfer identities (if present).
@@ -146,7 +145,7 @@ class MatmlReader:
         """
         file_path = self._matml_file_path
 
-        with open(file_path, "r", encoding="utf8") as fp:
+        with open(file_path, encoding="utf8") as fp:
             file_content = fp.read()
 
         parsed_data = self._parse_text(file_content)
@@ -154,7 +153,7 @@ class MatmlReader:
         self._transfer_ids = {k: v["transfer_id"] for k, v in parsed_data.items()}
 
     @property
-    def materials(self) -> Optional[dict]:
+    def materials(self) -> dict | None:
         """Return the parsed material data from the MatML file.
 
         Property will be None unless the parser has successfully parsed a MatML file.
@@ -177,7 +176,7 @@ class MatmlReader:
         return self._materials
 
     @property
-    def transfer_ids(self) -> Optional[dict[str, str]]:
+    def transfer_ids(self) -> dict[str, str] | None:
         """Return the parsed Workbench Transfer IDs from the MatML file.
 
         Property will be None unless the parser has successfully parsed a MatML file.

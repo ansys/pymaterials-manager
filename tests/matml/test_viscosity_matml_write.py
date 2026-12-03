@@ -55,10 +55,10 @@ def test_write_constant_viscosity():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(VISCOSITY, "r") as file:
+    with open(VISCOSITY) as file:
         data = file.read()
         assert data == material_string
-    with open(VISCOSITY_METADATA, "r") as file:
+    with open(VISCOSITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -84,9 +84,9 @@ def test_write_variable_viscosity():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(VISCOSITY_VARIABLE, "r") as file:
+    with open(VISCOSITY_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(VISCOSITY_METADATA, "r") as file:
+    with open(VISCOSITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string

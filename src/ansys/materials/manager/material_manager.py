@@ -22,9 +22,10 @@
 
 """Provides the ``MaterialManager`` class."""
 
+from collections.abc import Sequence
 import logging
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from ansys.units import PreferredUnits, UnitSystem
 

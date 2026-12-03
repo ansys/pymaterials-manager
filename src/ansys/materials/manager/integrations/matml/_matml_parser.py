@@ -20,9 +20,10 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 import re
-from typing import Any, Sequence, Union
+from typing import Any
 import uuid
 import xml.etree.ElementTree as ET  # nosec B405
 
@@ -57,7 +58,7 @@ class PropertySet:
     unit_name: str
 
 
-def convert(data: str, target: str) -> Union[str, float, list[float]]:
+def convert(data: str, target: str) -> str | float | list[float]:
     """
     Convert data to the target format.
 

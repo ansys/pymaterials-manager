@@ -22,10 +22,9 @@
 
 """Writer that converts materials into LS-DYNA material keywords."""
 
-from functools import singledispatchmethod
-
 # Build writing registry
-from typing import Sequence
+from collections.abc import Sequence
+from functools import singledispatchmethod
 
 import numpy as np
 

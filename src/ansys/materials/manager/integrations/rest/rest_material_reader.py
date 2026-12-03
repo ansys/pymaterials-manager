@@ -285,8 +285,7 @@ class RestMaterialReader:
                 ) from exc
         material_records = raw_data.get("materials", [])
         _logger.debug("Found %d material record(s) in response.", len(material_records))
-        for material_data in material_records:
-            yield material_data
+        yield from material_records
 
     @staticmethod
     def _iter_model_sections(material_data: dict):

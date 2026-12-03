@@ -183,10 +183,10 @@ def test_write_constant_multilinear_isotropic_hardening():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ISOTROPIC_HARDENING_MULTILINEAR, "r") as file:
+    with open(ISOTROPIC_HARDENING_MULTILINEAR) as file:
         data = file.read()
         assert data == material_string
-    with open(ISOTROPIC_HARDENING_MULTILINEAR_METADATA, "r") as file:
+    with open(ISOTROPIC_HARDENING_MULTILINEAR_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -246,10 +246,10 @@ def test_write_variable_mutilinear_isotropic_hardening():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ISOTROPIC_HARDENING_MULTILINEAR_VARIABLE, "r") as file:
+    with open(ISOTROPIC_HARDENING_MULTILINEAR_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(ISOTROPIC_HARDENING_MULTILINEAR_METADATA, "r") as file:
+    with open(ISOTROPIC_HARDENING_MULTILINEAR_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -278,10 +278,10 @@ def test_write_constant_voce_isotropic_hardening():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ISOTROPIC_HARDENING_VOCE, "r") as file:
+    with open(ISOTROPIC_HARDENING_VOCE) as file:
         data = file.read()
         assert data == material_string
-    with open(ISOTROPIC_HARDENING_VOCE_METADATA, "r") as file:
+    with open(ISOTROPIC_HARDENING_VOCE_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -315,9 +315,9 @@ def test_read_variable_voce_isotropic_hardening():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ISOTROPIC_HARDENING_VOCE_VARIABLE, "r") as file:
+    with open(ISOTROPIC_HARDENING_VOCE_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(ISOTROPIC_HARDENING_VOCE_METADATA, "r") as file:
+    with open(ISOTROPIC_HARDENING_VOCE_METADATA) as file:
         data = file.read()
         assert data == metadata_string

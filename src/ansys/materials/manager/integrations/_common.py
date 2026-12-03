@@ -20,13 +20,14 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from collections.abc import Callable
 from dataclasses import dataclass
 import os
-from typing import Any, Callable, Optional, Union
+from typing import Any
 
 from ..models import ModelQualifier
 
-_PATH_TYPE = Union[str, os.PathLike]
+_PATH_TYPE = str | os.PathLike
 
 
 @dataclass
@@ -56,10 +57,10 @@ class ModelInfo:
         for deserialization.
     """
 
-    labels: Optional[list[str] | list[list[str]]] = None
-    attributes: Optional[list[str]] = None
-    method_write: Optional[Callable[..., Any]] = None
-    method_read: Optional[Callable[..., Any]] = None
+    labels: list[str] | list[list[str]] | None = None
+    attributes: list[str] | None = None
+    method_write: Callable[..., Any] | None = None
+    method_read: Callable[..., Any] | None = None
 
 
 def normalize_key(classes: tuple[type]) -> tuple[type]:

@@ -77,10 +77,10 @@ def test_write_constant_cte_isotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(CTE_ISOTROPIC, "r") as file:
+    with open(CTE_ISOTROPIC) as file:
         data = file.read()
         assert data == material_string
-    with open(CTE_ISOTROPIC_METADATA, "r") as file:
+    with open(CTE_ISOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -119,10 +119,10 @@ def test_write_constant_cte_orthotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(CTE_ORTHOTROPIC, "r") as file:
+    with open(CTE_ORTHOTROPIC) as file:
         data = file.read()
         assert data == material_string
-    with open(CTE_ORTHOTROPIC_METADATA, "r") as file:
+    with open(CTE_ORTHOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -159,10 +159,10 @@ def test_write_variable_cte_isotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(CTE_ISOTROPIC_VARIABLE, "r") as file:
+    with open(CTE_ISOTROPIC_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(CTE_ISOTROPIC_METADATA, "r") as file:
+    with open(CTE_ISOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -207,9 +207,9 @@ def test_write_variable_cte_orthotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(CTE_ORTHOTROPIC_VARIABLE, "r") as file:
+    with open(CTE_ORTHOTROPIC_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(CTE_ORTHOTROPIC_METADATA, "r") as file:
+    with open(CTE_ORTHOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string

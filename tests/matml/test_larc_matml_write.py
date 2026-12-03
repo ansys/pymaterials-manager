@@ -58,10 +58,10 @@ def test_write_constant_larc():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(LARC, "r") as file:
+    with open(LARC) as file:
         data = file.read()
         assert data == material_string
-    with open(LARC_METADATA, "r") as file:
+    with open(LARC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -89,9 +89,9 @@ def test_write_variable_larc():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(LARC_VARIABLE, "r") as file:
+    with open(LARC_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(LARC_METADATA, "r") as file:
+    with open(LARC_METADATA) as file:
         data = file.read()
         assert data == metadata_string

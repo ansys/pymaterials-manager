@@ -60,7 +60,7 @@ def test_hill_constant():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(HILL_CONSTANT, "r") as file:
+    with open(HILL_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -89,7 +89,7 @@ def test_hill_variable_temp():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(HILL_VARIABLE_TEMP, "r") as file:
+    with open(HILL_VARIABLE_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -170,7 +170,7 @@ def test_hill_variable_a11_a22():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(HILL_VARIABLE_A11_A22, "r") as file:
+    with open(HILL_VARIABLE_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -202,7 +202,7 @@ def hill_creep_constant():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(HILL_CREEP_CONSTANT, "r") as file:
+    with open(HILL_CREEP_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -236,6 +236,6 @@ def test_hill_creep_variable_temp():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(HILL_CREEP_VARIABLE_TEMP, "r") as file:
+    with open(HILL_CREEP_VARIABLE_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
