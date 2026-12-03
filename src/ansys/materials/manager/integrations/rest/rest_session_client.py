@@ -26,7 +26,7 @@ Manages the full session lifecycle used by the Granta Material Picker:
 
 1. Create a session (POST).
 2. Return the browser URL so the caller can open the material picker.
-3. Fetch selected material data (GET – blocks until a material is selected or the session times
+3. Fetch selected material data (GET - blocks until a material is selected or the session times
    out, depending on server-side configuration).
 4. Delete the session (DELETE).
 
@@ -143,6 +143,8 @@ class RestSessionClient:
         ------
         ValueError
             If a session has already been created on this client instance.
+        GrantaMIError
+            If the response does not contain a session id.
         httpx.HTTPStatusError
             If the server returns a non-2xx status code.
         """
@@ -275,7 +277,14 @@ class RestSessionClient:
         _logger.debug("Session %s deleted successfully.", session_id)
 
     def __enter__(self) -> "RestSessionClient":
-        """Enter the context manager."""
+        """
+        Enter the context manager.
+
+        Returns
+        -------
+        RestSessionClient
+            This client, with a session created.
+        """
         try:
             self.create_session()
             return self

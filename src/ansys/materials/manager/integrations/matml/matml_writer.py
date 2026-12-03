@@ -66,7 +66,14 @@ class MatmlWriter(BaseVisitor):
         unit_system: UnitSystem | None = None,
         preferred_units: PreferredUnits | None = None,
     ):
-        """Initialize the class."""
+        """
+        Initialize the class.
+
+        Raises
+        ------
+        ValueError
+            If ``preferred_units`` is given without ``unit_system``.
+        """
         super().__init__(materials=materials, model_map=MATERIAL_MODEL_MAP)
         if preferred_units is not None and unit_system is None:
             raise ValueError("unit_system is required when preferred_units are specified.")
@@ -80,21 +87,42 @@ class MatmlWriter(BaseVisitor):
 
     @singledispatchmethod
     def visit(self, material_model: MaterialModel, *, material_name: str):
-        """Dispatch MatML serialization by model type."""
+        """
+        Dispatch MatML serialization by model type.
+
+        Raises
+        ------
+        UnsupportedMaterialModelError
+            If no visit handler exists for the model type.
+        """
         raise UnsupportedMaterialModelError(
             f"{type(self).__name__} has no visit handler for {material_model.__class__.__name__}"
         )
 
     @visit.register(MaterialModel)
     def _visit_material_model(self, material_model: MaterialModel, *, material_name: str):
-        """Serialize a material model to a MatML property data element."""
+        """
+        Serialize a material model to a MatML property data element.
+
+        Returns
+        -------
+        ET.Element
+            The MatML property data element for the model.
+        """
         property_id = self._get_property_id(material_model.name)
         material_element = self._visit_model(property_id, material_model)
         self._material_repr[material_name].append(material_element)
         return material_element
 
     def _get_property_id(self, property_name: str) -> str:
-        """Get property id."""
+        """
+        Get property id.
+
+        Returns
+        -------
+        str
+            The identifier of the property set, created if new.
+        """
         if property_name in self._metadata_property_sets.keys():
             property_id = self._metadata_property_sets[property_name]
         else:
@@ -104,7 +132,14 @@ class MatmlWriter(BaseVisitor):
         return property_id
 
     def _get_parameter_id(self, parameter_name: str, unit: str | None = None) -> str:
-        """Get parameter id."""
+        """
+        Get parameter id.
+
+        Returns
+        -------
+        str
+            The identifier of the parameter, created if new.
+        """
         if parameter_name in self._metadata_parameters.keys():
             parameter_id = self._metadata_parameters[parameter_name]
         else:
@@ -314,7 +349,14 @@ class MatmlWriter(BaseVisitor):
                 )
 
     def _visit_model(self, property_id: str, material_model: MaterialModel) -> ET.Element:
-        """Visit material model."""
+        """
+        Visit material model.
+
+        Returns
+        -------
+        ET.Element
+            The MatML property data element for the model.
+        """
         property_data_element = ET.Element(
             _matml_strings.PROPERTY_DATA_KEY, {_matml_strings.PROPERTY_KEY: property_id}
         )
@@ -382,7 +424,14 @@ class MatmlWriter(BaseVisitor):
             root.remove(wb_transfer_element)
 
     def _to_etree(self) -> ET.ElementTree:
-        """To element tree."""
+        """
+        To element tree.
+
+        Returns
+        -------
+        ET.ElementTree
+            The MatML document tree for all materials.
+        """
         root = ET.Element(_matml_strings.ROOT_ELEMENT)
         tree = ET.ElementTree(root)
         root.attrib["version"] = _matml_strings.VERSION

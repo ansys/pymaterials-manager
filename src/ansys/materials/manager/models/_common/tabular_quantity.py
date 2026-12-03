@@ -60,7 +60,13 @@ class TabularQuantity(BaseModel):
         return self
 
     def __repr__(self) -> str:
-        """Return an unambiguous string representation."""
+        """Return an unambiguous string representation.
+
+        Returns
+        -------
+        str
+            String representation of the tabular quantity.
+        """
         ip_reprs = ", ".join(repr(ip) for ip in self.independent_parameters)
         return f"TabularQuantity(values={self.values!r}, independent_parameters=[{ip_reprs}])"
 

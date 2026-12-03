@@ -39,7 +39,14 @@ class FluentWriter(BaseVisitor):
         self.visit_materials()
 
     def _standard_write(self, material_model: MaterialModel) -> dict:
-        """Write standard models."""
+        """
+        Write standard models.
+
+        Returns
+        -------
+        dict
+            Mapping of parameter label to a constant-valued Fluent property definition.
+        """
         dependent_parameters = self._populate_dependent_parameters(material_model)
         model = {}
         for label in dependent_parameters.keys():
@@ -50,7 +57,14 @@ class FluentWriter(BaseVisitor):
 
     @singledispatchmethod
     def visit(self, material_model: MaterialModel, *, material_name: str) -> None:
-        """Dispatch Fluent serialization by model type."""
+        """
+        Dispatch Fluent serialization by model type.
+
+        Raises
+        ------
+        UnsupportedMaterialModelError
+            If no visit handler exists for the model type.
+        """
         raise UnsupportedMaterialModelError(
             f"{type(self).__name__} has no visit handler for {material_model.__class__.__name__}"
         )

@@ -170,6 +170,11 @@ class RestMaterialReader:
         -------
         Material
             A populated ``Material`` object.
+
+        Raises
+        ------
+        GrantaMIError
+            If the material record is missing a required field.
         """
         try:
             name = material_data["materialName"]
@@ -268,6 +273,11 @@ class RestMaterialReader:
         ------
         dict
             One material record dict per iteration.
+
+        Raises
+        ------
+        GrantaMIError
+            If the ``"value"`` envelope cannot be parsed as JSON.
 
         Warnings
         --------

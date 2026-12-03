@@ -73,6 +73,11 @@ def convert(data: str, target: str) -> str | float | list[float]:
     -------
     Union[str, float, list[float]]
         The converted data.
+
+    Raises
+    ------
+    RuntimeError
+        If ``target`` is not a supported format.
     """
     if target == "string":
         return data
@@ -245,6 +250,11 @@ def read_transfer_ids(root: ET.Element, materials: dict[str, dict]) -> dict[str,
     -------
     dict[str, str]
         A dictionary mapping material names to their transfer IDs.
+
+    Raises
+    ------
+    RuntimeError
+        If a material in the transfer element is not present in ``materials``.
     """
     transfer_ids = {}
     wb_transfer_element = root.find(matml_strings.WBTRANSFER_KEY)
@@ -485,7 +495,19 @@ def fill_interpolation_options(variable_options: dict) -> InterpolationOptions:
 
 
 def parse_unit_string(unit_str: str) -> list[tuple[str, int]]:
-    """Parse a unit string into a list of tuples."""
+    """
+    Parse a unit string into a list of tuples.
+
+    Returns
+    -------
+    list[tuple[str, int]]
+        Pairs of unit name and integer power.
+
+    Raises
+    ------
+    ValueError
+        If a unit token does not have a valid format.
+    """
     if unit_str.strip().lower() == matml_strings.UNITLESS_KEY.lower():
         return [(matml_strings.UNITLESS_KEY, 1)]
 

@@ -57,13 +57,13 @@ class Material:
 
         Parameters
         ----------
-        material_name : str
+        name : str
             Name of the material.
         material_id : str | None
             ID to associate with this material.
         models : list[MaterialModel]
             list of material models.
-        uuid : str | None
+        guid : str | None
             Unique identifier for the material.
         """
         self.name = name
@@ -102,7 +102,13 @@ class Material:
 
     @models.setter
     def models(self, value: list[MaterialModel]) -> None:
-        """Set the material models."""
+        """Set the material models.
+
+        Raises
+        ------
+        TypeError
+            If ``value`` is not a list.
+        """
         if not isinstance(value, list):
             raise TypeError("models must be a list of MaterialModel instances.")
         self._models = value
@@ -123,7 +129,18 @@ class Material:
         self._check_unique_models()
 
     def get_model_by_name(self, model_name: str) -> MaterialModel | None:
-        """Get the material model with a given model name."""
+        """Get the material model with a given model name.
+
+        Parameters
+        ----------
+        model_name : str
+            Name of the material model, compared case-insensitively.
+
+        Returns
+        -------
+        MaterialModel | None
+            The matching material model, or ``None`` if not found.
+        """
         model = None
         for mat_model in self._models:
             if model_name.lower() == mat_model.name.lower():

@@ -50,10 +50,10 @@ class ModelInfo:
     attributes : list[str], optional
         Python attribute names on the model class, in the same order as *labels*.
     method_write : callable, optional
-        ``(model_instance) -> (labels, quantities)`` — overrides *labels* / *attributes*
+        ``(model_instance) -> (labels, quantities)`` - overrides *labels* / *attributes*
         for serialization.
     method_read : callable, optional
-        ``(source_dict) -> (attribute_names, values)`` — overrides *labels* / *attributes*
+        ``(source_dict) -> (attribute_names, values)`` - overrides *labels* / *attributes*
         for deserialization.
     """
 
@@ -64,12 +64,26 @@ class ModelInfo:
 
 
 def normalize_key(classes: tuple[type]) -> tuple[type]:
-    """Normalize the mat card registry key."""
+    """
+    Normalize the mat card registry key.
+
+    Returns
+    -------
+    tuple[type]
+        The model classes sorted by class name.
+    """
     return tuple(sorted(classes, key=lambda cls: cls.__name__))
 
 
 def get_model_attributes(model):
-    """Get model attributes."""
+    """
+    Get model attributes.
+
+    Returns
+    -------
+    list[str]
+        Names of the public, non-callable attributes of the model.
+    """
     return [
         a
         for a in dir(model)

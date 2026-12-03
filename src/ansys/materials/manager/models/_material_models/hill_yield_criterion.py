@@ -104,7 +104,13 @@ class HillYieldCriterion(MaterialModel):
         return values
 
     def _dependent_parameter_names(self) -> list[str]:
-        """Exclude the creep stress ratios unless separated creep potentials are used."""
+        """Exclude the creep stress ratios unless separated creep potentials are used.
+
+        Returns
+        -------
+        list[str]
+            Names of the dependent parameters.
+        """
         dependent_parameters = super()._dependent_parameter_names()
         if self._has_separated_creep_potentials():
             return dependent_parameters

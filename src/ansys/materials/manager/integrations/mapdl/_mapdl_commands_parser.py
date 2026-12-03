@@ -114,6 +114,11 @@ def write_constant_property(
 
     Example:
     MP,EX,1,1000000,	! Pa
+
+    Returns
+    -------
+    str
+        MAPDL ``MP`` command line for the property.
     """
     if isinstance(property, (int, float)):
         c0 = str(property)
@@ -147,6 +152,11 @@ def write_constant_properties(
     Example:
     MP,EX,1,1000000,	! Pa
     MP,NUXY,1,0.3,
+
+    Returns
+    -------
+    str
+        MAPDL ``MP`` command lines, one per property.
     """
     property_str = ""
     for i in range(len(labels)):
@@ -180,6 +190,11 @@ def write_interpolation_options(
     TBIN,BNDS,Orientation Tensor A11,0,1
     TBIN,DEFA,Orientation Tensor A22,0
     TBIN,BNDS,Orientation Tensor A22,0,1
+
+    Returns
+    -------
+    str
+        MAPDL ``TBIN`` command lines describing the interpolation.
     """
     interpolation_string = ""
     if interpolation_options.algorithm_type:
@@ -247,6 +262,11 @@ def write_temperature_table_values(
     MPDATA,EX,3,1,2000000,1000000,,,, ! Pa
     MPTEMP,1,12.0,21.0,,,,
     MPDATA,PRXY,3,1,0.35,0.3,,,, !
+
+    Returns
+    -------
+    str
+        MAPDL ``MPTEMP`` and ``MPDATA`` command lines.
     """
     n_loops = math.ceil(len(temperature_parameter.values.value) / 6)
     table_str = ""
@@ -288,6 +308,11 @@ def write_table_dep_values(
     TBDATA,7,150000000,6000000,7000000,8000000,9000000,200000000
     TBDATA,13,10000000,11000000,12000000,50000000,13000000,14000000
     TBDATA,19,60000000,15000000,70000000
+
+    Returns
+    -------
+    str
+        MAPDL ``TB`` and ``TBDATA`` command lines.
     """
     table_str = TB.format(lab=label, matid=material_id, tbopt=tb_opt)
     if tb_opt == "PC":
@@ -361,6 +386,11 @@ def write_table_values(
     TBFIELD,TEMP,100 ! Temperature
     TBDATA,1,10,10,10,4.54,4.54,4.54
     TBDATA,7,0.1,0.1,0.1
+
+    Returns
+    -------
+    tuple[str, str]
+        Field variable definitions and the ``TB`` command lines.
     """
     independent_values, independent_values_names, independent_values_units, parameters_str = (
         _get_field_variables(independent_parameters=independent_parameters)
@@ -423,6 +453,11 @@ def write_table_value_per_temperature(
     TBDATA,1,1.2,0.8,0.5,0.12,0.23,0.23
     TBTEMP,78
     TBDATA,1,1.2,0.8,0.5,0.12,0.23,0.23
+
+    Returns
+    -------
+    str
+        MAPDL ``TB``, ``TBTEMP`` and ``TBDATA`` command lines.
     """
     table_str = f"{temperature_parameter.name} = '{PREDIFINED_TB_FIELDS[temperature_parameter.name]}' ! {temperature_parameter.name}\n"  # noqa: E501
     line = TB.format(lab=label, matid=material_id, tbopt=tb_opt)
@@ -466,6 +501,11 @@ def write_tb_points_for_temperature(
     TBPT,,0.000189791542302976,21518003.4164155
     TBPT,,0.000379583084605952,25601270.737195
     TBPT,,0.000569374626908928,29108916.0548528
+
+    Returns
+    -------
+    str
+        MAPDL ``TB``, ``TBFIELD`` and ``TBPT`` command lines.
     """
     table_str = TB.format(lab=label, matid=material_id, tbopt=tb_opt or "")
     if label == "PLASTIC":
@@ -488,22 +528,48 @@ def write_temperature_reference_value(material_id: int, temperature: float) -> s
 
     Example:
     MP,REFT,1,21,
+
+    Returns
+    -------
+    str
+        MAPDL ``MP,REFT`` command line.
     """
     return TEMPERATURE_REFERENCE.format(matid=material_id, temp=temperature)
 
 
 def get_table_label(model_name: str) -> str | None:
-    """Get table label string."""
+    """
+    Get table label string.
+
+    Returns
+    -------
+    str | None
+        MAPDL table label, or None if the model has no table label.
+    """
     return TABLE_LABELS.get(model_name, None)
 
 
 def get_tbopt(model_name: str) -> str | None:
-    """Get table tbopt string."""
+    """
+    Get table tbopt string.
+
+    Returns
+    -------
+    str | None
+        MAPDL ``TBOPT`` value, or None if the model has none.
+    """
     return TABLE_TBOPT.get(model_name, None)
 
 
 def write_anisotropic_elasticity(model: ElasticityAnisotropic, material_id: int):
-    """Write anisotropic elasticity."""
+    """
+    Write anisotropic elasticity.
+
+    Returns
+    -------
+    str
+        MAPDL ``TB`` and ``TBDATA`` command lines.
+    """
     d = np.column_stack(
         (
             model.column_1.value,
@@ -529,7 +595,19 @@ def write_anisotropic_elasticity(model: ElasticityAnisotropic, material_id: int)
 
 
 def write_isotropic_hardening(self, model: IsotropicHardening, material_id: int):
-    """Write isotropic hardening."""
+    """
+    Write isotropic hardening.
+
+    Returns
+    -------
+    str
+        MAPDL ``TB``, ``TBFIELD`` and ``TBPT`` command lines.
+
+    Raises
+    ------
+    Exception
+        If the model depends on variables other than temperature.
+    """
     plastic_strain = next(
         ind_param.values.value.tolist()
         for ind_param in model.independent_parameters
@@ -570,7 +648,14 @@ def write_isotropic_hardening(self, model: IsotropicHardening, material_id: int)
 
 
 def write_hill_yield(self, model: HillYieldCriterion, material_id: int):
-    """Write Hill yield."""
+    """
+    Write Hill yield.
+
+    Returns
+    -------
+    str
+        MAPDL command lines for the Hill yield criterion.
+    """
     label = TABLE_LABELS[model.__class__.__name__]
     for qualifier in model.model_qualifiers:
         if qualifier.name == "Separated Hill Potentials for Plasticity and Creep":

@@ -75,6 +75,13 @@ class MatmlReader:
         ----------
         file_path :
             MatML (engineering data xml) file path
+
+        Raises
+        ------
+        ValueError
+            If ``preferred_units`` is given without ``unit_system``.
+        RuntimeError
+            If the file does not exist.
         """
         if preferred_units is not None and unit_system is None:
             raise ValueError("unit_system is required when preferred_units are specified.")
@@ -100,6 +107,11 @@ class MatmlReader:
         Returns
         -------
         dict[str, Union[str, dict]]
+
+        Raises
+        ------
+        RuntimeError
+            If the Materials, MATML or Metadata node is missing from the content.
         """
         root = fromstring(matml_content)
         materials_node = root.find(matml_strings.MATERIALS_ELEMENT_KEY)
@@ -132,16 +144,9 @@ class MatmlReader:
     def parse_from_file(self) -> None:
         """Read MatML (engineering data XML) data from a file.
 
-        Returns the material information and the workbench transfer identities (if present).
-
-        Parameters
-        ----------
-        file_path: Union[str, Path]
-            Path to MatML file on disk
-
-        Returns
-        -------
-        dict[str, Union[str, dict]]
+        The material information and the workbench transfer identities (if present) are
+        stored on the parser and are available through the ``materials`` and
+        ``transfer_ids`` properties.
         """
         file_path = self._matml_file_path
 
@@ -222,6 +227,16 @@ class MatmlReader:
           `get_material` will be removed in version 0.3.0, instead use the static methods
           `parse_from_file` and `parse_from_text` to parse the MatML file and
           obtain the parsed material dictionary and the Workbench transfer ID.
+
+        Returns
+        -------
+        dict
+            The parsed material dictionary.
+
+        Raises
+        ------
+        RuntimeError
+            If the material does not exist.
         """
         warnings.warn(
             "get_material will be removed in version 0.3.0, instead use the static methods "

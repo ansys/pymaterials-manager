@@ -91,6 +91,8 @@ select = [
     "F401", "F403",
     "W191", "W291", "W293", "W391",
     "D",     # pydocstyle (numpy convention, src only)
+    "DOC",   # pydoclint (preview rules, selected by exact code below)
+    "DOC102", "DOC201", "DOC202", "DOC402", "DOC403", "DOC501", "DOC502",
     "UP",    # pyupgrade
     "I001",  # isort
     "B",     # flake8-bugbear
@@ -106,6 +108,7 @@ select = [
 ignore = [
     "RUF001", "RUF002", "RUF003",  # Greek letters (γ, ν) are intentional in material parameter names
     "N818",  # exception names are public API
+    "DOC502",  # exceptions propagated from called functions (e.g. raise_for_status) are documented
     "UP042",  # str+Enum -> StrEnum changes str() output of members; revisit separately
 ]
 
@@ -125,7 +128,7 @@ default-section = "third-party"
 
 [tool.ruff.lint.per-file-ignores]
 # docstring rules apply to the package only
-"tests/**" = ["D"]
+"tests/**" = ["D", "DOC"]
 "doc/**" = ["D"]
 "examples/**" = ["D"]
 # flake8 previously excluded __init__.py files (isort still applied to them)

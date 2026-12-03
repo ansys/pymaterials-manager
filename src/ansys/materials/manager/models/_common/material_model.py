@@ -64,6 +64,16 @@ def requires_dpf_271(func):
 
     When no ``dpf_server`` is provided, both ``ansys-dpf-core`` and a
     local Ansys 2027 R1 (v271) or later installation are required.
+
+    Parameters
+    ----------
+    func : Callable
+        Function to decorate.
+
+    Returns
+    -------
+    Callable
+        Wrapped function that performs the availability checks before calling ``func``.
     """
 
     @functools.wraps(func)
@@ -135,6 +145,11 @@ class MaterialModel(BaseModel, abc.ABC):
         ----------
         value: dict | None
             Dictionary containing the material model data. If `None`, returns `None`.
+
+        Returns
+        -------
+        MaterialModel
+            The material model instance created from the dictionary.
         """
         return cls(**value)
 
@@ -168,6 +183,11 @@ class MaterialModel(BaseModel, abc.ABC):
         dependent parameter. Subclasses override this method when some fields are only used
         for a specific model qualifier, so that unused fields are neither validated nor
         interpolated.
+
+        Returns
+        -------
+        list[str]
+            Names of the dependent parameters.
         """
         excluded_fields = set(MaterialModel.model_fields.keys())
         return [
@@ -179,6 +199,11 @@ class MaterialModel(BaseModel, abc.ABC):
         Perform pre-flight validation of the model setup.
 
         This method should not perform any calls to other processes.
+
+        Raises
+        ------
+        Exception
+            If the value of a dependent parameter is ``None`` or the parameters are invalid.
         """
         model = self.model_dump()
         for field_name in self._dependent_parameter_names():
@@ -368,21 +393,21 @@ class MaterialModel(BaseModel, abc.ABC):
             The values to query the material model with. This can be a list of lists for multiple
             independent parameters or a list of floats for a single independent parameter.
 
-            from ansys.dpf.core.server_types import (
-            GrpcServer,
-            InProcessServer,
-            LegacyGrpcServer,
-        )
-        dpf_server: GrpcServer | InProcessServer | LegacyGrpcServer | None, optional
-            The DPF server to use for the query.
-            If not provided, the global DPF server will be used.
-            servers can be imported from ansys.dpf.core.server_types.
+        dpf_server : GrpcServer | InProcessServer | LegacyGrpcServer | None, optional
+            The DPF server to use for the query. If not provided, the global DPF server
+            will be used. Server types can be imported from
+            ``ansys.dpf.core.server_types``.
 
         Returns
         -------
         list[float] | list[list[float]]
-             The result of the query. This will be a list of floats for a single
+            The result of the query. This will be a list of floats for a single
              independent parameter or a list of lists for multiple independent parameters.
+
+        Raises
+        ------
+        ValueError
+            If the model has no independent or dependent parameters, or if they have no values.
         """
         if self.independent_parameters is None:
             raise ValueError("Querying a material model with no independent parameters.")
@@ -506,7 +531,18 @@ class MaterialModel(BaseModel, abc.ABC):
         return query.outputs.evaluation.get_data().data
 
     def get_independent_parameter_by_name(self, name: str) -> IndependentParameter | None:
-        """Get the independent parameter with a given name."""
+        """Get the independent parameter with a given name.
+
+        Parameters
+        ----------
+        name : str
+            Name of the independent parameter, compared case-insensitively.
+
+        Returns
+        -------
+        IndependentParameter | None
+            The matching independent parameter, or ``None`` if not found.
+        """
         if self.independent_parameters is None:
             return None
         for ip in self.independent_parameters:
