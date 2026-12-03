@@ -20,16 +20,16 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# conftest.py for tests/granta_mi/
-# Stubs out optional heavy dependencies that may not be installed in all
-# environments (e.g. ansys-dyna-core, ansys-mapdl-core, ansys-fluent-core).
-
 from pathlib import Path
-import sys
-import types
 from unittest.mock import MagicMock, patch
 
 import pytest
+
+from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
+    MATERIAL_MODEL_MAP,
+    MODEL_ID_INFO_MAP,
+    MODEL_ID_MAP,
+)
 
 _GRANTA_MI_DIR = Path(__file__).resolve().parent
 
@@ -39,52 +39,6 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if _GRANTA_MI_DIR in Path(item.path).parents:
             item.add_marker(pytest.mark.grantami)
-
-
-from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
-    MATERIAL_MODEL_MAP,
-    MODEL_ID_INFO_MAP,
-    MODEL_ID_MAP,
-)
-
-
-class _AutoModule(types.ModuleType):
-    """A module that returns a MagicMock for any undefined attribute."""
-
-    def __getattr__(self, name: str):
-        value = MagicMock()
-        setattr(self, name, value)
-        return value
-
-
-def _stub_leaf(name: str) -> None:
-    """Insert an _AutoModule for *name* without touching the 'ansys' namespace."""
-    parts = name.split(".")
-    for i in range(1, len(parts) + 1):
-        key = ".".join(parts[:i])
-        if key == "ansys":
-            continue
-        if key not in sys.modules:
-            mod = _AutoModule(key)
-            mod.__spec__ = None
-            mod.__path__ = []
-            mod.__package__ = key
-            sys.modules[key] = mod
-
-
-for _mod in [
-    "ansys.dyna.core.lib.keyword_base",
-    "ansys.dyna.core.lib",
-    "ansys.dyna.core",
-    "ansys.dyna",
-    "ansys.mapdl.core.mapdl",
-    "ansys.mapdl.core",
-    "ansys.mapdl",
-    "ansys.fluent.core",
-    "ansys.fluent",
-    "coolprop",
-]:
-    _stub_leaf(_mod)
 
 
 _CONNECT_PATH = (
