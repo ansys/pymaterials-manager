@@ -219,7 +219,7 @@ steps:
 1. **Visit**: each model type has a ``@visit.register`` handler that translates the
    model into LS-DYNA data (``ModelData`` in ``_ls_dyna_model_data.py``): values keyed
    by the LS-DYNA field names of ``_ls_dyna_model_map.py``, in LS-DYNA conventions
-   (e.g. minor Poisson's ratios), with their temperature grid. Models whose fields map
+   (for example, minor Poisson's ratios), with their temperature grid. Models whose fields map
    one to one only need to be registered on an existing handler.
 2. **Card selection**: for each material, the first matching rule of
    ``STRUCTURAL_RULES`` and ``THERMAL_RULES`` in ``_ls_dyna_cards.py`` builds the
