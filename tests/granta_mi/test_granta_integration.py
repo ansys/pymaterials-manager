@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -22,30 +22,32 @@
 
 import pytest
 
-from ansys.materials.manager._models._common.tabular_quantity import TabularQuantity
-from ansys.materials.manager._models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
-    CoefficientofThermalExpansionIsotropic,
-)
-from ansys.materials.manager._models._material_models.density import Density
-from ansys.materials.manager._models._material_models.elasticity_isotropic import (
-    ElasticityIsotropic,
-)
-from ansys.materials.manager._models._material_models.specific_heat import SpecificHeat
-from ansys.materials.manager._models._material_models.tensile_strength import (
-    TensileStrengthUltimate,
-    TensileStrengthYield,
-)
-from ansys.materials.manager._models._material_models.thermal_conductivity_isotropic import (
-    ThermalConductivityIsotropic,
-)
-from ansys.materials.manager.parsers._common import ModelInfo
-from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_INFO_MAP,
     MODEL_ID_MAP,
     _tabular_reader,
 )
-from ansys.materials.manager.parsers.granta_mi.granta_material_reader import GrantaMaterialReader
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    GrantaMaterialReader,
+)
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
+from ansys.materials.manager.models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
+    CoefficientofThermalExpansionIsotropic,
+)
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.elasticity_isotropic import (
+    ElasticityIsotropic,
+)
+from ansys.materials.manager.models._material_models.specific_heat import SpecificHeat
+from ansys.materials.manager.models._material_models.tensile_strength import (
+    TensileStrengthUltimate,
+    TensileStrengthYield,
+)
+from ansys.materials.manager.models._material_models.thermal_conductivity_isotropic import (
+    ThermalConductivityIsotropic,
+)
 
 from .static_test_data import BROAD_COVERAGE_PAYLOAD, MIXED_TEMPERATURE_GRIDS_PAYLOAD
 
@@ -158,7 +160,7 @@ class TestIntegration:
 
         with caplog.at_level(
             logging.WARNING,
-            logger="ansys.materials.manager.parsers.granta_mi.granta_material_reader",
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
             result = GrantaMaterialReader(BROAD_COVERAGE_PAYLOAD).convert_materials()
 

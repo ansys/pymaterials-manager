@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -25,7 +25,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_INFO_MAP,
     MODEL_ID_MAP,
@@ -42,7 +42,8 @@ def pytest_collection_modifyitems(items):
 
 
 _CONNECT_PATH = (
-    "ansys.materials.manager.parsers.granta_mi.granta_session_client.GrantaPickerClient._connect"
+    "ansys.materials.manager.integrations.granta_mi.granta_session_client."
+    "GrantaPickerClient._connect"
 )
 
 

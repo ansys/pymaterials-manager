@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -30,22 +30,24 @@ from ansys.grantami.integrationcore_openapi.material_models.models import (
 )
 import pytest
 
-from ansys.materials.manager._models._material_models.density import Density
-from ansys.materials.manager._models._material_models.specific_heat import SpecificHeat
-from ansys.materials.manager._models._material_models.thermal_conductivity_isotropic import (
-    ThermalConductivityIsotropic,
-)
-from ansys.materials.manager.parsers._common import ModelInfo
-from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
-from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_MAP,
 )
-from ansys.materials.manager.parsers.granta_mi._granta_reader import (
+from ansys.materials.manager.integrations.granta_mi._granta_reader import (
     _make_quantity,
     get_property_with_unit,
 )
-from ansys.materials.manager.parsers.granta_mi.granta_material_reader import GrantaMaterialReader
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    GrantaMaterialReader,
+)
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.specific_heat import SpecificHeat
+from ansys.materials.manager.models._material_models.thermal_conductivity_isotropic import (
+    ThermalConductivityIsotropic,
+)
 
 from .common import (
     density_model_section,
@@ -198,7 +200,7 @@ class TestConvertMaterials:
         )
         with caplog.at_level(
             logging.WARNING,
-            logger="ansys.materials.manager.parsers.granta_mi.granta_material_reader",
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
             GrantaMaterialReader(raw).convert_materials()
 
@@ -261,7 +263,7 @@ class TestSyntheticPayload:
     def test_real_payload_skips_unregistered_models_with_warning(self, caplog):
         with caplog.at_level(
             logging.WARNING,
-            logger="ansys.materials.manager.parsers.granta_mi.granta_material_reader",
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
             result = GrantaMaterialReader(
                 export_response_from_dict(SYNTHETIC_VALUE_SECTION)
@@ -420,7 +422,7 @@ class TestSyntheticPayload:
 
 
 @pytest.mark.parametrize(
-    "granta_unit,target_unit,expected",
+    ("granta_unit", "target_unit", "expected"),
     [
         ("lb/in^3", "kg m^-3", 27679.9047102),
         ("psi", "Pa", 6894.75729317),

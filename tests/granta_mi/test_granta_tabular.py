@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -20,28 +20,32 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from typing import ClassVar
+
 from ansys.units import Quantity
 import pytest
 
-from ansys.materials.manager._models._common.tabular_quantity import TabularQuantity
-from ansys.materials.manager._models._material_models.density import Density
-from ansys.materials.manager._models._material_models.isotropic_hardening import IsotropicHardening
-from ansys.materials.manager._models._material_models.tensile_strength import (
-    TensileStrengthUltimate,
-    TensileStrengthYield,
-)
-from ansys.materials.manager.parsers._common import ModelInfo
-from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_INFO_MAP,
     MODEL_ID_MAP,
     _tabular_reader,
 )
-from ansys.materials.manager.parsers.granta_mi._granta_reader import (
+from ansys.materials.manager.integrations.granta_mi._granta_reader import (
     get_dimensionality,
     get_tabular_property,
 )
-from ansys.materials.manager.parsers.granta_mi.granta_material_reader import GrantaMaterialReader
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    GrantaMaterialReader,
+)
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.isotropic_hardening import IsotropicHardening
+from ansys.materials.manager.models._material_models.tensile_strength import (
+    TensileStrengthUltimate,
+    TensileStrengthYield,
+)
 
 from .common import (
     minimal_json,
@@ -159,7 +163,7 @@ class TestTabularReader:
     def test_read_density_with_temp(self):
         section = tabular_density_section([20.0, 100.0], [7800.0, 7750.0])
         attrs, values = _tabular_reader(("density", "Density"))(section)
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
 
         density_tq = attr_map["density"]
         assert isinstance(density_tq, TabularQuantity)
@@ -172,7 +176,7 @@ class TestTabularReader:
             ("youngs_modulus", "Tensile modulus"),
             ("poissons_ratio", "Poisson's ratio"),
         )(section)
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
 
         assert isinstance(attr_map["youngs_modulus"], TabularQuantity)
         assert isinstance(attr_map["poissons_ratio"], TabularQuantity)
@@ -206,7 +210,7 @@ class TestTabularReader:
         attrs, values = _tabular_reader(
             ("tensile_strength_ultimate", "Tensile strength, ultimate")
         )(section)
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
         assert isinstance(attr_map["tensile_strength_ultimate"], TabularQuantity)
         assert list(attr_map["tensile_strength_ultimate"].value) == pytest.approx([1e9])
 
@@ -236,7 +240,7 @@ class TestTabularReader:
         attrs, values = _tabular_reader(("tensile_strength_yield", "Tensile strength, yield"))(
             section
         )
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
         assert isinstance(attr_map["tensile_strength_yield"], TabularQuantity)
         assert list(attr_map["tensile_strength_yield"].value) == pytest.approx([9e8])
 
@@ -264,7 +268,7 @@ class TestTabularReader:
             ],
         }
         attrs, values = _tabular_reader(("specific_heat", "Specific heat capacity"))(section)
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
         assert isinstance(attr_map["specific_heat"], TabularQuantity)
         assert list(attr_map["specific_heat"].value) == pytest.approx([500.0, 520.0])
         assert attr_map["specific_heat"].unit == "J kg^-1 K^-1"
@@ -294,7 +298,7 @@ class TestTabularReader:
             ],
         }
         attrs, values = _tabular_reader(("thermal_conductivity", "Thermal conductivity"))(section)
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
         assert isinstance(attr_map["thermal_conductivity"], TabularQuantity)
         assert list(attr_map["thermal_conductivity"].value) == pytest.approx([15.0, 18.0])
         assert attr_map["thermal_conductivity"].unit == "W m^-1 K^-1"
@@ -326,7 +330,7 @@ class TestTabularReader:
         attrs, values = _tabular_reader(
             ("coefficient_of_thermal_expansion", "Thermal expansion coefficient")
         )(section)
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
         assert isinstance(attr_map["coefficient_of_thermal_expansion"], TabularQuantity)
         assert list(attr_map["coefficient_of_thermal_expansion"].value) == pytest.approx(
             [1.2e-5, 1.3e-5]
@@ -363,7 +367,7 @@ class TestTabularReader:
         attrs, values = _tabular_reader(("electrical_resistivity", "Electrical resistivity"))(
             section
         )
-        attr_map = dict(zip(attrs, values))
+        attr_map = dict(zip(attrs, values, strict=False))
         assert isinstance(attr_map["electrical_resistivity"], TabularQuantity)
         assert list(attr_map["electrical_resistivity"].value) == pytest.approx([1.7e-8, 2.1e-8])
         assert attr_map["electrical_resistivity"].unit == "ohm m"
@@ -445,7 +449,8 @@ class TestDimensionalityPreference:
         )
 
         with caplog.at_level(
-            logging.DEBUG, logger="ansys.materials.manager.parsers.granta_mi.granta_material_reader"
+            logging.DEBUG,
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
             result = GrantaMaterialReader(raw).convert_materials()
 
@@ -482,7 +487,7 @@ class TestDimensionalityPreference:
 
         with caplog.at_level(
             logging.WARNING,
-            logger="ansys.materials.manager.parsers.granta_mi.granta_material_reader",
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
             result = GrantaMaterialReader(raw).convert_materials()
 
@@ -541,8 +546,8 @@ class TestDimensionalityPreference:
 class TestMultilinearHardening:
     """Tests for the multilinear.hardening → IsotropicHardening mapping."""
 
-    _STRAINS = [0.0, 0.002, 0.004, 0.006]
-    _STRESSES = [204267400.0, 215867000.0, 227161500.0, 238158400.0]
+    _STRAINS: ClassVar = [0.0, 0.002, 0.004, 0.006]
+    _STRESSES: ClassVar = [204267400.0, 215867000.0, 227161500.0, 238158400.0]
 
     @pytest.fixture
     def section(self):
@@ -555,7 +560,7 @@ class TestMultilinearHardening:
             independent_parameter_map={"Strain": "Plastic Strain"},
         )
         attrs, values = reader(section)
-        tq = dict(zip(attrs, values))[
+        tq = dict(zip(attrs, values, strict=False))[
             "stress"
         ]  # Mirrors how attributes and values are mapped when creating models
         assert isinstance(tq, TabularQuantity)
@@ -565,7 +570,7 @@ class TestMultilinearHardening:
         """Without independent_parameter_map the original column name should be preserved."""
         reader = _tabular_reader(("stress", "True stress with strain"))
         attrs, values = reader(section)
-        tq = dict(zip(attrs, values))["stress"]
+        tq = dict(zip(attrs, values, strict=False))["stress"]
         assert tq.independent_parameters[0].name == "Strain"
 
     @pytest.fixture

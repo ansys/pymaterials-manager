@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -20,38 +20,38 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Convert Granta MI material exports into manager materials."""
+
 import logging
 import warnings
 
 from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
 from ansys.grantami.integrationcore_openapi.material_models.models import (
     ExportMaterial,
+    ModelExportResponse,
 )
 from ansys.grantami.integrationcore_openapi.material_models.models import (
     MaterialModel as GrantaMaterialModel,
 )
-from ansys.grantami.integrationcore_openapi.material_models.models import (
-    ModelExportResponse,
-)
 
-from ansys.materials.manager._models._common.material_model import MaterialModel
-from ansys.materials.manager._models.material import Material
-from ansys.materials.manager.parsers._common import ModelInfo
-from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
-from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_INFO_MAP,
     MODEL_ID_MAP,
 )
-from ansys.materials.manager.parsers.granta_mi._granta_reader import (
+from ansys.materials.manager.integrations.granta_mi._granta_reader import (
     _is_set,
     get_dimensionality,
     map_json_to_model_attributes,
 )
-from ansys.materials.manager.parsers.granta_mi._grantami_deserializer import (
+from ansys.materials.manager.integrations.granta_mi._grantami_deserializer import (
     deserialize_export_payload,
     deserialize_session_data,
 )
+from ansys.materials.manager.models._common.material_model import MaterialModel
+from ansys.materials.manager.models.material import Material
 
 _logger = logging.getLogger(__name__)
 
@@ -161,7 +161,12 @@ class GrantaMaterialReader:
         -------
         dict[str, Material]
             Mapping of Granta material GUID to the populated
-            :class:`~ansys.materials.manager._models.material.Material` object.
+            :class:`~ansys.materials.manager.models.material.Material` object.
+
+        Raises
+        ------
+        GrantaMIError
+            If the export contains duplicate material GUIDs or malformed records.
         """
         materials: dict[str, Material] = {}
         material_index = 1
@@ -185,7 +190,7 @@ class GrantaMaterialReader:
 
     def visit_material(self, material_data: ExportMaterial, material_index: int) -> Material:
         """
-        Create an individual :class:`~ansys.materials.manager._models.material.Material`.
+        Create an individual :class:`~ansys.materials.manager.models.material.Material`.
 
         Parameters
         ----------
@@ -198,6 +203,11 @@ class GrantaMaterialReader:
         -------
         Material
             A populated ``Material`` object.
+
+        Raises
+        ------
+        GrantaMIError
+            If the material name or GUID is missing.
         """
         if not _is_set(material_data.material_name):
             raise GrantaMIError(
@@ -267,7 +277,7 @@ class GrantaMaterialReader:
                 f"No REST mapping registered for material model "
                 f"'{model_class.__name__}'. Skipping. "
                 f"Add an entry to MATERIAL_MODEL_MAP in "
-                f"ansys.materials.manager.parsers.granta_mi._granta_model_map.",
+                f"ansys.materials.manager.integrations.granta_mi._granta_model_map.",
                 stacklevel=2,
             )
             return None
@@ -300,8 +310,7 @@ class GrantaMaterialReader:
         if not _is_set(materials):
             return
         _logger.debug("Found %d material record(s) in response.", len(materials))
-        for material_data in materials:
-            yield material_data
+        yield from materials
 
     @staticmethod
     def _iter_model_sections(material_data: ExportMaterial):
@@ -309,8 +318,8 @@ class GrantaMaterialReader:
         Yield ``(model_class, model_id, model_data, model_info)`` tuples for a material record.
 
         Dispatches on the ``modelId`` field of each model using
-        :data:`~ansys.materials.manager.parsers.granta_mi._granta_model_map.MODEL_ID_MAP`.
-        The :class:`~ansys.materials.manager.parsers._common.ModelInfo` is resolved by
+        :data:`~ansys.materials.manager.integrations.granta_mi._granta_model_map.MODEL_ID_MAP`.
+        The :class:`~ansys.materials.manager.integrations._common.ModelInfo` is resolved by
         checking :data:`~.MODEL_ID_INFO_MAP` first (per-ID override, e.g. for tabular variants)
         and falling back to :data:`~.MATERIAL_MODEL_MAP` (class-level default).
 
@@ -345,5 +354,12 @@ class GrantaMaterialReader:
 
 
 def export_response_from_dict(payload: dict) -> ModelExportResponse:
-    """Deserialize a raw export JSON dict into a :class:`ModelExportResponse` (mainly for tests)."""
+    """
+    Deserialize a raw export JSON dict into a :class:`ModelExportResponse` (mainly for tests).
+
+    Returns
+    -------
+    ModelExportResponse
+        Typed export response.
+    """
     return deserialize_export_payload(payload)

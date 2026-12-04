@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -53,12 +53,12 @@ if sys.version_info < (3, 12):
 
 _MISSING: list[str] = []
 try:
-    import ansys.grantami.integrationcore_openapi  # noqa: F401
+    import ansys.grantami.integrationcore_openapi
 except ImportError:
     _MISSING.append("ansys-grantami-integrationcore-openapi")
 
 try:
-    import ansys.openapi.common  # noqa: F401
+    import ansys.openapi.common
 except ImportError:
     _MISSING.append("ansys-openapi-common")
 
@@ -70,14 +70,14 @@ if _MISSING:
     )
 
 __all__ = [
-    "Connection",
-    "GrantaPickerClient",
-    "GrantaMmsClient",
-    "GrantaMaterialReader",
-    "ConnectedMaterials",
     "DEFAULT_INTEGRATION_API_PATH",
-    "DEFAULT_MMS_API_PATH",
     "DEFAULT_MATERIAL_PICKER_PATH",
+    "DEFAULT_MMS_API_PATH",
+    "ConnectedMaterials",
+    "Connection",
+    "GrantaMaterialReader",
+    "GrantaMmsClient",
+    "GrantaPickerClient",
 ]
 
 _LAZY_IMPORTS: dict[str, tuple[str, str]] = {

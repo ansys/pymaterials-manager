@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -19,32 +19,33 @@
 # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
-from ansys.materials.manager._models._common import TabularQuantity
-from ansys.materials.manager._models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
+
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._granta_reader import get_tabular_property
+from ansys.materials.manager.models._common import TabularQuantity
+from ansys.materials.manager.models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
     CoefficientofThermalExpansionIsotropic,
 )
-from ansys.materials.manager._models._material_models.compressive_strength import (
+from ansys.materials.manager.models._material_models.compressive_strength import (
     CompressiveStrengthUltimate,
 )
-from ansys.materials.manager._models._material_models.density import Density
-from ansys.materials.manager._models._material_models.elasticity_isotropic import (
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.elasticity_isotropic import (
     ElasticityIsotropic,
 )
-from ansys.materials.manager._models._material_models.electrical_resistivity_isotropic import (
+from ansys.materials.manager.models._material_models.electrical_resistivity_isotropic import (
     ElectricalResistivityIsotropic,
 )
-from ansys.materials.manager._models._material_models.isotropic_hardening import IsotropicHardening
-from ansys.materials.manager._models._material_models.specific_heat import SpecificHeat
-from ansys.materials.manager._models._material_models.tensile_elongation import TensileElongation
-from ansys.materials.manager._models._material_models.tensile_strength import (
+from ansys.materials.manager.models._material_models.isotropic_hardening import IsotropicHardening
+from ansys.materials.manager.models._material_models.specific_heat import SpecificHeat
+from ansys.materials.manager.models._material_models.tensile_elongation import TensileElongation
+from ansys.materials.manager.models._material_models.tensile_strength import (
     TensileStrengthUltimate,
     TensileStrengthYield,
 )
-from ansys.materials.manager._models._material_models.thermal_conductivity_isotropic import (
+from ansys.materials.manager.models._material_models.thermal_conductivity_isotropic import (
     ThermalConductivityIsotropic,
 )
-from ansys.materials.manager.parsers._common import ModelInfo
-from ansys.materials.manager.parsers.granta_mi._granta_reader import get_tabular_property
 
 MODEL_ID_MAP: dict[str, type] = {}
 """Maps Granta MI ``modelId`` strings to ``MaterialModel`` subclasses in this package."""
@@ -149,7 +150,14 @@ def _tabular_reader(
     """
 
     def _rename(tabular_quantity: TabularQuantity | None) -> TabularQuantity | None:
-        """Rename matching independent parameters in the tabular quantity."""
+        """
+        Rename matching independent parameters in the tabular quantity.
+
+        Returns
+        -------
+        TabularQuantity | None
+            Quantity with renamed parameters, or ``None`` if none was provided.
+        """
         if tabular_quantity is None or independent_parameter_map is None:
             return tabular_quantity
         renamed_ips = [

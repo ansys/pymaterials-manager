@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -52,12 +52,12 @@ from ansys.grantami.integrationcore_openapi.material_models.models import (
 from ansys.openapi.common import Unset, Unset_Type
 from ansys.units import Quantity
 
-from ansys.materials.manager._models._common.independent_parameter import IndependentParameter
-from ansys.materials.manager._models._common.tabular_quantity import TabularQuantity
-from ansys.materials.manager.parsers._common import ModelInfo
-from ansys.materials.manager.parsers.granta_mi._grantami_deserializer import (
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._grantami_deserializer import (
     deserialize_granta_model,
 )
+from ansys.materials.manager.models._common.independent_parameter import IndependentParameter
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
 
 _logger = logging.getLogger(__name__)
 
@@ -247,7 +247,7 @@ def get_tabular_property(
     """
     Extract a tabular property from a model data object.
 
-    Returns a :class:`~ansys.materials.manager._models._common.tabular_quantity.TabularQuantity`
+    Returns a :class:`~ansys.materials.manager.models._common.tabular_quantity.TabularQuantity`
     containing dependent values and independent parameters, or ``None`` if the property is not
     found or has no column data.
 
@@ -343,13 +343,13 @@ def map_json_to_model_attributes(
         except KeyError as exc:
             _logger.warning("Skipping tabular property due to unknown Granta MI unit: %s.", exc)
             return {}
-        return dict(zip(attribute_names, values))
+        return dict(zip(attribute_names, values, strict=False))
 
     if not model_info.labels or not model_info.attributes:
         return {}
 
     result: dict[str, Any] = {}
-    for label, attribute in zip(model_info.labels, model_info.attributes):
+    for label, attribute in zip(model_info.labels, model_info.attributes, strict=False):
         value, unit = get_property_with_unit(model_data, label)
         if value is not None:
             if isinstance(value, (int, float)):

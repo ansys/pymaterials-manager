@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -29,7 +29,7 @@ Example
 -------
 ::
 
-    from ansys.materials.manager.parsers.granta_mi import GrantaMaterialReader, GrantaMmsClient
+    from ansys.materials.manager.integrations.granta_mi import GrantaMaterialReader, GrantaMmsClient
 
     with GrantaMmsClient(base_url="https://grantamaterials.ansys.com") as client:
         export_data = client.export_models(
@@ -77,8 +77,8 @@ class GrantaMmsClient:
     base_url : str
         Base URL of the Granta MI instance, e.g. ``"https://grantamaterials.ansys.com"``.
         For hosted Ansys cloud deployments prefer
-        :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.production` or
-        :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.test`.
+        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production` or
+        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test`.
     session_configuration : SessionConfiguration | None
         Optional HTTP session settings passed to :class:`~ansys.openapi.common.ApiClientFactory`.
     login_timeout : int
@@ -89,7 +89,7 @@ class GrantaMmsClient:
         the client connects.
     mms_api_path : str | None
         Path to the MMS API root relative to ``base_url``.
-        Defaults to :data:`~ansys.materials.manager.parsers.granta_mi.DEFAULT_MMS_API_PATH`.
+        Defaults to :data:`~ansys.materials.manager.integrations.granta_mi.DEFAULT_MMS_API_PATH`.
         Ignored when ``mms_api_url`` is set.
     mms_api_url : str | None
         Full MMS API URL. When set, overrides ``mms_api_path``.
@@ -175,7 +175,7 @@ class GrantaMmsClient:
         database_key: str,
         record_history_guids: str | Sequence[str],
         *,
-        package_name: str | None = None,
+        package_name: str | None = "ALL",
         unit_system: str | None = None,
         mmd_ids: list[str] | None = None,
         use_absolute_units: bool | None = None,
@@ -193,7 +193,8 @@ class GrantaMmsClient:
             One or more record **history** GUIDs to export.
         package_name : str, optional
             Analysis package filter sent as the ``MMS-Package`` request header
-            (for example ``"Workbench"``).
+            (for example ``"Workbench"``). Defaults to ``"ALL"`` to include all packages.
+            Pass ``None`` to include only unrestricted models.
         unit_system : str, optional
             Target unit system name, e.g. ``"SI (Consistent)"``.
         mmd_ids : list[str], optional
@@ -235,7 +236,7 @@ class GrantaMmsClient:
         try:
             result = self._api.v1_models_export_post(body=payload, mms_package=package_name)
         except ApiException as exc:
-            raise GrantaMIError.from_api_exception(exc) from exc
+            raise GrantaMIError(str(exc), status_code=exc.status_code) from exc
 
         if isinstance(result, ErrorResponse):
             raise GrantaMIError(f"Material Model Service export failed: {result}")
@@ -253,7 +254,14 @@ class GrantaMmsClient:
             self._api = None
 
     def __enter__(self) -> GrantaMmsClient:
-        """Enter the context manager."""
+        """
+        Enter the context manager.
+
+        Returns
+        -------
+        GrantaMmsClient
+            This client.
+        """
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:

@@ -16,7 +16,7 @@
 # # Connect to an on-premises Granta MI deployment
 #
 # This example shows how to configure PyMaterials Manager for a custom Granta MI base URL using the
-# same :class:`~ansys.materials.manager.parsers.granta_mi.Connection` pattern as other PyGranta
+# same :class:`~ansys.materials.manager.integrations.granta_mi.Connection` pattern as other PyGranta
 # libraries. Hosted Ansys cloud presets are **not** available for on-premises URLs, so you must
 # configure authentication explicitly.
 #
@@ -29,7 +29,7 @@
 
 # ## Configure the on-premises deployment
 #
-# :class:`~ansys.materials.manager.parsers.granta_mi.Connection` subclasses
+# :class:`~ansys.materials.manager.integrations.granta_mi.Connection` subclasses
 # :class:`~ansys.openapi.common.ApiClientFactory`, so you can use the standard on-premises
 # authentication methods:
 #
@@ -46,8 +46,8 @@
 # + tags=[]
 from ansys.openapi.common import OIDCConfiguration, SessionConfiguration
 
+from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.material_manager import MaterialManager
-from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
 
 GRANTA_MI_BASE_URL = "https://grantami.example.com"
 
@@ -122,10 +122,10 @@ print(f"Exported {len(material_names)} material(s): {material_names}")
 # builder instead of
 # :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_mms`.
 # Uncomment and adjust the block below, then build a material library from the returned export
-# payload with :class:`~ansys.materials.manager.parsers.granta_mi.GrantaMaterialReader`.
+# payload with :class:`~ansys.materials.manager.integrations.granta_mi.GrantaMaterialReader`.
 
 # + tags=[]
-# from ansys.materials.manager.parsers.granta_mi import GrantaMaterialReader
+# from ansys.materials.manager.integrations.granta_mi import GrantaMaterialReader
 #
 # with connection.mms().with_mms_api_path("/custom/mms").connect() as client:
 #     export_data = client.export_models(

@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -22,10 +22,12 @@
 
 from unittest.mock import MagicMock, patch
 
+from ansys.units import Quantity, UnitSystem
 import pytest
 
-from ansys.materials.manager._models.material import Material
 from ansys.materials.manager.material_manager import MaterialManager
+from ansys.materials.manager.models import Density
+from ansys.materials.manager.models.material import Material
 
 GRANTA_MI_URL = "https://grantamaterials.ansys.com"
 DATABASE_KEY = "MI_JAHM"
@@ -35,9 +37,11 @@ _RAW_EXPORT = MagicMock()
 _MATERIAL_DICT = {"Steel": Material(name="Steel", material_id="mat-1")}
 
 _READER_PATH = (
-    "ansys.materials.manager.parsers.granta_mi.granta_material_reader.GrantaMaterialReader"
+    "ansys.materials.manager.integrations.granta_mi.granta_material_reader.GrantaMaterialReader"
 )
-_MMS_CLIENT_PATH = "ansys.materials.manager.parsers.granta_mi.granta_mms_client.GrantaMmsClient"
+_MMS_CLIENT_PATH = (
+    "ansys.materials.manager.integrations.granta_mi.granta_mms_client.GrantaMmsClient"
+)
 
 
 @pytest.fixture
@@ -91,6 +95,47 @@ def test_read_from_granta_mms_forwards_export_parameters(mock_mms_client, mock_r
         use_absolute_units=None,
     )
     assert "Steel" in manager.materials
+
+
+def test_read_from_granta_mms_converts_to_manager_unit_system(mock_mms_client, mock_reader):
+    manager = MaterialManager(unit_system=UnitSystem(system="SI"))
+    mock_reader.convert_materials.return_value = {
+        "guid-1": Material(
+            name="Steel", models=[Density(density=Quantity(value=[7.85], units="g cm^-3"))]
+        )
+    }
+
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+    )
+
+    density = manager.materials["Steel"].get_model_by_name("Density").density
+    assert density.value[0] == pytest.approx(7850.0)
+    assert str(density.unit) == "kg m^-3"
+
+
+@pytest.mark.parametrize("package_name", ["ALL", None, "Workbench"])
+def test_read_from_granta_mms_forwards_package_selection(
+    mock_mms_client, mock_reader, package_name
+):
+    manager = MaterialManager()
+    kwargs = {} if package_name == "ALL" else {"package_name": package_name}
+    manager.read_from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL,
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
+        **kwargs,
+    )
+    assert mock_mms_client.export_models.call_args.kwargs["package_name"] == package_name
+
+
+def test_from_granta_mms_defaults_to_all_packages(mock_mms_client, mock_reader):
+    MaterialManager.from_granta_mms(
+        granta_mi_url=GRANTA_MI_URL,
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
+    )
+    assert mock_mms_client.export_models.call_args.kwargs["package_name"] == "ALL"
 
 
 def test_read_from_granta_mms_assigns_unused_ids(mock_mms_client, mock_reader):
@@ -241,7 +286,7 @@ def test_read_from_granta_mms_reserves_numeric_string_ids(
 
 
 def test_read_from_granta_mms_propagates_export_error(mock_mms_client, mock_reader):
-    from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
+    from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
 
     mock_mms_client.export_models.side_effect = GrantaMIError("export failed")
 
@@ -255,7 +300,7 @@ def test_read_from_granta_mms_propagates_export_error(mock_mms_client, mock_read
 
 
 def test_from_granta_mms_accepts_connected_materials_factory(mock_mms_client, mock_reader):
-    from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+    from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
     manager = MaterialManager.from_granta_mms(
         connection=ConnectedMaterials.production(),

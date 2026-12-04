@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -59,6 +59,11 @@ def prepare_session_configuration(
     When ``session_configuration`` is ``None``, a default instance is created. A package
     ``User-Agent`` header is always applied before the configuration is passed to
     :class:`~ansys.openapi.common.ApiClientFactory`.
+
+    Returns
+    -------
+    SessionConfiguration
+        Session configuration with the package user agent.
     """
     from ansys.materials.manager import __version__
 
@@ -72,7 +77,14 @@ def prepare_session_configuration(
 
 
 def _verify_api_reachable(api_client: ApiClient, api_url: str) -> None:
-    """Confirm the configured API base URL responds after authentication."""
+    """
+    Confirm the configured API base URL responds after authentication.
+
+    Raises
+    ------
+    GrantaMIError
+        If the API cannot be reached or returns a server error.
+    """
     try:
         response = api_client.rest_client.head(
             api_url,
@@ -176,7 +188,7 @@ def connect_service_api(
     except (ImportError, ValueError) as exc:
         raise GrantaMIError(f"Authentication failed: {exc}") from exc
     except ApiException as exc:
-        raise GrantaMIError.from_api_exception(exc) from exc
+        raise GrantaMIError(str(exc), status_code=exc.status_code) from exc
 
     api_client.setup_client(models_module)
     try:
@@ -204,6 +216,16 @@ def connect_grantami_api(
     This helper supports direct :class:`~.granta_session_client.GrantaPickerClient` and
     :class:`~.granta_mms_client.GrantaMmsClient` construction without a
     :class:`~._connection.Connection` instance.
+
+    Returns
+    -------
+    tuple
+        Generated service API instance and underlying API client.
+
+    Raises
+    ------
+    GrantaMIError
+        If authentication or client setup fails.
     """
     session_configuration = prepare_session_configuration(session_configuration)
     if minimum_request_timeout is not None and session_configuration.request_timeout < (
@@ -220,7 +242,7 @@ def connect_grantami_api(
     except (ImportError, ValueError) as exc:
         raise GrantaMIError(f"Authentication failed: {exc}") from exc
     except ApiException as exc:
-        raise GrantaMIError.from_api_exception(exc) from exc
+        raise GrantaMIError(str(exc), status_code=exc.status_code) from exc
     api_client.setup_client(models_module)
     try:
         _verify_api_reachable(api_client, api_url)

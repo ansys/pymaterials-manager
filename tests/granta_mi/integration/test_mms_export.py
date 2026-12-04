@@ -1,5 +1,6 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
+#
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -23,13 +24,15 @@ import math
 
 import pytest
 
-from ansys.materials.manager._models._common.tabular_quantity import TabularQuantity
-from ansys.materials.manager._models._material_models.density import Density
-from ansys.materials.manager._models._material_models.elasticity_isotropic import (
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    GrantaMaterialReader,
+)
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.elasticity_isotropic import (
     ElasticityIsotropic,
 )
-from ansys.materials.manager._models.material import Material
-from ansys.materials.manager.parsers.granta_mi.granta_material_reader import GrantaMaterialReader
+from ansys.materials.manager.models.material import Material
 
 DATABASE_KEY = "MI_Training"
 RECORD_HISTORY_GUID = "d0237d48-ddd2-4916-b24c-86ba51f25b52"
@@ -41,7 +44,6 @@ def test_export_material_by_record_history_guid(grantami_mms_client):
     export = grantami_mms_client.export_models(
         database_key=DATABASE_KEY,
         record_history_guids=RECORD_HISTORY_GUID,
-        package_name=PACKAGE_NAME,
         unit_system="SI (Consistent)",
     )
 
@@ -81,7 +83,7 @@ def test_export_material_by_record_history_guid(grantami_mms_client):
         and math.isfinite(youngs_modulus)
         and math.isfinite(poisson_ratio)
         for temperature, youngs_modulus, poisson_ratio in zip(
-            temperatures, modulus.value, ratio.value
+            temperatures, modulus.value, ratio.value, strict=False
         )
     )
     assert temperatures[0] == pytest.approx(-75.08600610351561)
@@ -91,7 +93,7 @@ def test_export_material_by_record_history_guid(grantami_mms_client):
 
 @pytest.mark.integration
 @pytest.mark.parametrize(
-    "unit_system,expected_density,expected_unit",
+    ("unit_system", "expected_density", "expected_unit"),
     [
         ("SI (Consistent)", 7916.3510550063405, "kg/m^3"),
         ("US Customary", 0.2859963261393846, "lb/in^3"),
@@ -131,7 +133,6 @@ def test_leather_export_has_no_temperature_dependent_models(grantami_mms_client)
     export = grantami_mms_client.export_models(
         database_key=DATABASE_KEY,
         record_history_guids="220d1e78-e642-4a3f-b26e-0caa0867b1d2",
-        package_name=PACKAGE_NAME,
         unit_system="SI (Consistent)",
     )
 

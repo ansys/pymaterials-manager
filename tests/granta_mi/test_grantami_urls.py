@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -22,7 +22,7 @@
 
 import pytest
 
-from ansys.materials.manager.parsers.granta_mi._grantami_urls import (
+from ansys.materials.manager.integrations.granta_mi._grantami_urls import (
     DEFAULT_INTEGRATION_API_PATH,
     DEFAULT_MMS_API_PATH,
     build_service_api_url,

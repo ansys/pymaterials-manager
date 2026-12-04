@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -38,5 +38,12 @@ class GrantaMIError(Exception):
 
     @classmethod
     def from_api_exception(cls, exc: ApiException) -> GrantaMIError:
-        """Wrap an :class:`~ansys.openapi.common.ApiException` as a :class:`GrantaMIError`."""
+        """
+        Wrap an :class:`~ansys.openapi.common.ApiException` as a :class:`GrantaMIError`.
+
+        Returns
+        -------
+        GrantaMIError
+            Error with the original message and HTTP status.
+        """
         return cls(str(exc), status_code=exc.status_code)

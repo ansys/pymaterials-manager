@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -24,7 +24,7 @@ from ansys.openapi.common._oidc import OIDCSessionFactory
 import pytest
 import requests
 
-from ansys.materials.manager.parsers.granta_mi._grantami_auth import (
+from ansys.materials.manager.integrations.granta_mi._grantami_auth import (
     AnsysIDDevelopment,
     AnsysIDProduction,
     get_oidc_config_for_url,
@@ -112,7 +112,7 @@ def test_unknown_url_raises_value_error():
 
 
 def test_unknown_url_error_mentions_known_urls():
-    with pytest.raises(ValueError, match="ConnectedMaterials.production"):
+    with pytest.raises(ValueError, match=r"ConnectedMaterials\.production"):
         get_oidc_config_for_url("https://unknown.example.com")
 
 

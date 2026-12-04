@@ -74,13 +74,13 @@ To import materials from Granta MI, install the optional ``grantami`` extra:
 
 The Granta MI integration requires Python 3.12 or later and Granta MI 2027 R1 or later.
 
-Configure the deployment with :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`
+Configure the deployment with :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`
 and load materials through :class:`~ansys.materials.manager.material_manager.MaterialManager`:
 
 .. code:: python
 
    from ansys.materials.manager.material_manager import MaterialManager
-   from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
    manager = MaterialManager.from_granta_material_picker(
        connection=ConnectedMaterials.production(),

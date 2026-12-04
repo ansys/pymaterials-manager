@@ -28,7 +28,7 @@
 
 # ## Configure the deployment
 #
-# Use :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials` to select a hosted
+# Use :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` to select a hosted
 # deployment and optional HTTP session settings. The test instance is used here; switch to
 # ``ConnectedMaterials.production()`` for the production cloud URL.
 #
@@ -36,8 +36,8 @@
 # (for example ``"Workbench"`` or ``"Mechanical"``).
 
 # + tags=[]
+from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.material_manager import MaterialManager
-from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
 
 connection = ConnectedMaterials.dev()
 package_name = "Workbench"
@@ -48,7 +48,7 @@ package_name = "Workbench"
 # :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_material_picker`
 # authenticates with OIDC, creates a Material Picker session, opens your default browser,
 # and waits until you select a material. The returned manager contains one or more
-# :class:`~ansys.materials.manager._models.material.Material` objects.
+# :class:`~ansys.materials.manager.models.material.Material` objects.
 
 # + tags=[]
 manager = MaterialManager.from_granta_material_picker(
@@ -60,7 +60,7 @@ manager = MaterialManager.from_granta_material_picker(
 # ## Inspect the imported library
 #
 # Material names are the keys of the manager's internal library. Each
-# :class:`~ansys.materials.manager._models.material.Material` holds the material models returned
+# :class:`~ansys.materials.manager.models.material.Material` holds the material models returned
 # by Granta MI.
 
 # + tags=[]

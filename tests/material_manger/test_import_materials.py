@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -22,8 +22,8 @@
 
 from pathlib import Path
 
-from ansys.materials.manager._models.material import Material
 from ansys.materials.manager.material_manager import MaterialManager
+from ansys.materials.manager.models.material import Material
 
 
 def test_mapdl_import_disambiguates_names(monkeypatch, caplog):

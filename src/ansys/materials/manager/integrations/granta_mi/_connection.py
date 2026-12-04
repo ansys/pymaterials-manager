@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -98,25 +98,60 @@ class Connection(ApiClientFactory):
 
     @property
     def base_url(self) -> str:
-        """Granta MI base URL for this connection."""
+        """
+        Granta MI base URL for this connection.
+
+        Returns
+        -------
+        str
+            Base URL.
+        """
         return self._base_url
 
     @property
     def session_configuration(self) -> SessionConfiguration:
-        """HTTP session settings used by connected service clients."""
+        """
+        HTTP session settings used by connected service clients.
+
+        Returns
+        -------
+        SessionConfiguration
+            Session settings.
+        """
         return self._session_configuration
 
     def with_login_timeout(self, login_timeout: int) -> Self:
-        """Set the interactive OIDC login timeout in seconds."""
+        """
+        Set the interactive OIDC login timeout in seconds.
+
+        Returns
+        -------
+        Self
+            This connection builder.
+        """
         self._login_timeout = login_timeout
         return self
 
     def picker(self, package_name: str | None = None) -> GrantaPickerClientBuilder:
-        """Return a builder for the Material Picker (Integration Service)."""
+        """
+        Return a builder for the Material Picker (Integration Service).
+
+        Returns
+        -------
+        GrantaPickerClientBuilder
+            Picker client builder.
+        """
         return GrantaPickerClientBuilder(self, package_name=package_name)
 
     def mms(self) -> GrantaMmsClientBuilder:
-        """Return a builder for the Material Model Service export API."""
+        """
+        Return a builder for the Material Model Service export API.
+
+        Returns
+        -------
+        GrantaMmsClientBuilder
+            MMS client builder.
+        """
         return GrantaMmsClientBuilder(self)
 
 
@@ -131,17 +166,38 @@ class ConnectedMaterials:
 
     @staticmethod
     def production() -> Connection:
-        """Configure a connection to the Ansys cloud production Granta MI instance."""
+        """
+        Configure a connection to the Ansys cloud production Granta MI instance.
+
+        Returns
+        -------
+        Connection
+            Connection builder.
+        """
         return Connection._for_hosted_environment(GrantaMIEnvironment.PRODUCTION)
 
     @staticmethod
     def test() -> Connection:
-        """Configure a connection to the Ansys cloud test Granta MI instance."""
+        """
+        Configure a connection to the Ansys cloud test Granta MI instance.
+
+        Returns
+        -------
+        Connection
+            Connection builder.
+        """
         return Connection._for_hosted_environment(GrantaMIEnvironment.TEST)
 
     @staticmethod
     def dev() -> Connection:
-        """Configure a connection to the Ansys cloud dev Granta MI instance."""
+        """
+        Configure a connection to the Ansys cloud dev Granta MI instance.
+
+        Returns
+        -------
+        Connection
+            Connection builder.
+        """
         return Connection._for_hosted_environment(GrantaMIEnvironment.DEV)
 
     @staticmethod
@@ -159,6 +215,11 @@ class ConnectedMaterials:
             :meth:`~ansys.openapi.common.ApiClientFactory.with_autologon`,
             :meth:`~ansys.openapi.common.ApiClientFactory.with_credentials`, or
             :meth:`~ansys.openapi.common.ApiClientFactory.with_oidc`.
+
+        Returns
+        -------
+        Connection
+            Connection builder.
         """
         return Connection(base_url)
 
@@ -175,6 +236,11 @@ class ConnectedMaterials:
         ``base_url`` is the server root. The optional ``auth_base_url`` overrides
         the Service Layer URL used for authentication. ``session_configuration``
         supplies HTTP session settings.
+
+        Returns
+        -------
+        Connection
+            Connection builder configured for on-premises routes.
         """
         base_url = base_url.strip().rstrip("/")
         connection = Connection(
@@ -233,7 +299,14 @@ def configure_picker_builder(
     integration_api_url: str | None = None,
     selection_path: str | None = None,
 ) -> GrantaPickerClientBuilder:
-    """Apply Material Picker settings to a deployment connection."""
+    """
+    Apply Material Picker settings to a deployment connection.
+
+    Returns
+    -------
+    GrantaPickerClientBuilder
+        Configured picker builder.
+    """
     picker = connection.picker(package_name=package_name)
     if integration_api_path is not None:
         picker = picker.with_integration_api_path(integration_api_path)
@@ -250,7 +323,14 @@ def configure_mms_builder(
     mms_api_path: str | None = None,
     mms_api_url: str | None = None,
 ) -> GrantaMmsClientBuilder:
-    """Apply MMS route settings to a deployment connection."""
+    """
+    Apply MMS route settings to a deployment connection.
+
+    Returns
+    -------
+    GrantaMmsClientBuilder
+        Configured MMS builder.
+    """
     mms = connection.mms()
     if mms_api_path is not None:
         mms = mms.with_mms_api_path(mms_api_path)
@@ -271,22 +351,50 @@ class GrantaPickerClientBuilder:
         self._selection_path: str | None = parent._selection_path
 
     def with_package_name(self, package_name: str) -> Self:
-        """Filter exported models to a target Ansys product package."""
+        """
+        Filter exported models to a target Ansys product package.
+
+        Returns
+        -------
+        Self
+            This picker builder.
+        """
         self._package_name = package_name
         return self
 
     def with_integration_api_path(self, integration_api_path: str) -> Self:
-        """Override the Integration Service API path relative to the base URL."""
+        """
+        Override the Integration Service API path relative to the base URL.
+
+        Returns
+        -------
+        Self
+            This picker builder.
+        """
         self._integration_api_path = integration_api_path
         return self
 
     def with_integration_api_url(self, integration_api_url: str) -> Self:
-        """Override the full Integration Service API URL."""
+        """
+        Override the full Integration Service API URL.
+
+        Returns
+        -------
+        Self
+            This picker builder.
+        """
         self._integration_api_url = integration_api_url
         return self
 
     def with_selection_path(self, selection_path: str) -> Self:
-        """Override the browser selection path relative to the base URL."""
+        """
+        Override the browser selection path relative to the base URL.
+
+        Returns
+        -------
+        Self
+            This picker builder.
+        """
         self._selection_path = selection_path
         return self
 
@@ -324,12 +432,26 @@ class GrantaMmsClientBuilder:
         self._mms_api_url: str | None = None
 
     def with_mms_api_path(self, mms_api_path: str) -> Self:
-        """Override the MMS API path relative to the base URL."""
+        """
+        Override the MMS API path relative to the base URL.
+
+        Returns
+        -------
+        Self
+            This MMS builder.
+        """
         self._mms_api_path = mms_api_path
         return self
 
     def with_mms_api_url(self, mms_api_url: str) -> Self:
-        """Override the full MMS API URL."""
+        """
+        Override the full MMS API URL.
+
+        Returns
+        -------
+        Self
+            This MMS builder.
+        """
         self._mms_api_url = mms_api_url
         return self
 

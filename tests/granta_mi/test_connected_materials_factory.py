@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -20,29 +20,31 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from datetime import UTC
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ansys.materials.manager.parsers.granta_mi._connection import (
+from ansys.materials.manager.integrations.granta_mi._connection import (
     ConnectedMaterials,
     resolve_connected_materials,
 )
-from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
-from ansys.materials.manager.parsers.granta_mi._grantami_auth import (
+from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
+from ansys.materials.manager.integrations.granta_mi._grantami_auth import (
     AnsysIDDevelopment,
     AnsysIDProduction,
 )
-from ansys.materials.manager.parsers.granta_mi.granta_session_client import GrantaPickerClient
+from ansys.materials.manager.integrations.granta_mi.granta_session_client import GrantaPickerClient
 
 _CONNECT_PICKER = (
-    "ansys.materials.manager.parsers.granta_mi.granta_session_client.GrantaPickerClient._connect"
+    "ansys.materials.manager.integrations.granta_mi.granta_session_client."
+    "GrantaPickerClient._connect"
 )
 _CONNECT_SERVICE_PICKER = (
-    "ansys.materials.manager.parsers.granta_mi.granta_session_client.connect_service_api"
+    "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_service_api"
 )
 _CONNECT_SERVICE_MMS = (
-    "ansys.materials.manager.parsers.granta_mi.granta_mms_client.connect_service_api"
+    "ansys.materials.manager.integrations.granta_mi.granta_mms_client.connect_service_api"
 )
 
 
@@ -81,7 +83,7 @@ def test_at_normalises_trailing_slash():
 
 
 def test_on_premises_uses_service_layer_and_explore_routes(mock_picker_connect, mock_mms_connect):
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from ansys.grantami.integrationcore_openapi.integration.models import Session
 
@@ -89,7 +91,7 @@ def test_on_premises_uses_service_layer_and_explore_routes(mock_picker_connect, 
     mock_api.sessions_post.return_value = Session(
         id="session-123",
         name="test",
-        expires_at=datetime(2099, 1, 1, tzinfo=timezone.utc),
+        expires_at=datetime(2099, 1, 1, tzinfo=UTC),
     )
     connection = ConnectedMaterials.on_premises("https://mi.example.com/")
     assert connection._api_url == "https://mi.example.com/mi_servicelayer/Health/v2.svc"
@@ -159,7 +161,7 @@ def test_picker_builder_forwards_route_overrides(mock_picker_connect):
 
 
 def test_picker_connect_creates_session(mock_picker_connect):
-    session_client = "ansys.materials.manager.parsers.granta_mi.granta_session_client"
+    session_client = "ansys.materials.manager.integrations.granta_mi.granta_session_client"
     with patch(f"{session_client}.GrantaPickerClient.create_session") as mock_create_session:
         mock_create_session.return_value = None
         ConnectedMaterials.production().picker().connect()
@@ -168,7 +170,7 @@ def test_picker_connect_creates_session(mock_picker_connect):
 
 def test_picker_connect_context_manager_does_not_create_session_twice(mock_picker_connect):
     """Factory connect() plus context manager should not call create_session twice."""
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from ansys.grantami.integrationcore_openapi.integration.models import Session
 
@@ -176,7 +178,7 @@ def test_picker_connect_context_manager_does_not_create_session_twice(mock_picke
     mock_api.sessions_post.return_value = Session(
         id="session-ctx",
         name="PyMaterials Manager",
-        expires_at=datetime(2099, 1, 1, tzinfo=timezone.utc),
+        expires_at=datetime(2099, 1, 1, tzinfo=UTC),
     )
 
     with ConnectedMaterials.production().picker().connect() as client:
@@ -200,8 +202,10 @@ def test_direct_picker_client_defers_oidc_until_create_session():
 def test_session_configuration_is_forwarded_to_service_connect():
     from ansys.openapi.common import SessionConfiguration
 
-    from ansys.materials.manager.parsers.granta_mi._connection import Connection
-    from ansys.materials.manager.parsers.granta_mi.granta_session_client import GrantaPickerClient
+    from ansys.materials.manager.integrations.granta_mi._connection import Connection
+    from ansys.materials.manager.integrations.granta_mi.granta_session_client import (
+        GrantaPickerClient,
+    )
 
     session = SessionConfiguration(request_timeout=45, verify_ssl=False)
     connection = Connection("https://grantami.example.com", session)

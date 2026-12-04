@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -26,8 +26,8 @@ from ansys.grantami.integrationcore_openapi.material_models.models import Error,
 from ansys.openapi.common import Unset
 import pytest
 
-from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
-from ansys.materials.manager.parsers.granta_mi.granta_mms_client import GrantaMmsClient
+from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
+from ansys.materials.manager.integrations.granta_mi.granta_mms_client import GrantaMmsClient
 
 from .common import minimal_export
 
@@ -36,7 +36,7 @@ DATABASE_KEY = "MI_JAHM"
 RECORD_GUID = "4de6160b-5026-4076-81b7-98edf44c68de"
 
 _CONNECT_PATH = (
-    "ansys.materials.manager.parsers.granta_mi.granta_mms_client.GrantaMmsClient._connect"
+    "ansys.materials.manager.integrations.granta_mi.granta_mms_client.GrantaMmsClient._connect"
 )
 
 
@@ -79,6 +79,19 @@ def test_export_models_accepts_multiple_guids(mock_mms_api):
 
     body = mock_api.v1_models_export_post.call_args.kwargs["body"]
     assert body.record_history_guids == guids
+    assert mock_api.v1_models_export_post.call_args.kwargs["mms_package"] == "ALL"
+
+
+def test_export_models_can_request_unrestricted_models(mock_mms_api):
+    mock_api, _, _ = mock_mms_api
+    mock_api.v1_models_export_post.return_value = minimal_export()
+
+    client = GrantaMmsClient(BASE_URL)
+    client.export_models(
+        database_key=DATABASE_KEY, record_history_guids=RECORD_GUID, package_name=None
+    )
+
+    assert mock_api.v1_models_export_post.call_args.kwargs["mms_package"] is None
 
 
 def test_export_models_raises_when_no_guids(mock_mms_api):
@@ -156,10 +169,10 @@ def test_export_models_unexpected_response_raises_granta_mi_error(mock_mms_api):
 
 
 def test_connect_passes_resolved_oidc_config():
-    from ansys.materials.manager.parsers.granta_mi._grantami_auth import AnsysIDProduction
+    from ansys.materials.manager.integrations.granta_mi._grantami_auth import AnsysIDProduction
 
     with patch(
-        "ansys.materials.manager.parsers.granta_mi.granta_mms_client.connect_grantami_api",
+        "ansys.materials.manager.integrations.granta_mi.granta_mms_client.connect_grantami_api",
         return_value=(MagicMock(), MagicMock()),
     ) as mock_connect:
         client = GrantaMmsClient("https://grantamaterials.ansys.com")
@@ -170,7 +183,7 @@ def test_connect_passes_resolved_oidc_config():
 
 def test_connect_failure_raises_granta_mi_error():
     with patch(
-        "ansys.materials.manager.parsers.granta_mi.granta_mms_client.connect_grantami_api",
+        "ansys.materials.manager.integrations.granta_mi.granta_mms_client.connect_grantami_api",
         side_effect=GrantaMIError("Authentication failed: no token"),
     ):
         client = GrantaMmsClient(BASE_URL)
@@ -183,7 +196,7 @@ def test_custom_mms_api_url_is_passed_to_connect():
     mock_api = MagicMock()
     mock_api.v1_models_export_post.return_value = minimal_export()
     with patch(
-        "ansys.materials.manager.parsers.granta_mi.granta_mms_client.connect_grantami_api",
+        "ansys.materials.manager.integrations.granta_mi.granta_mms_client.connect_grantami_api",
         return_value=(mock_api, MagicMock()),
     ) as mock_connect:
         client = GrantaMmsClient(BASE_URL, mms_api_url=custom_url)

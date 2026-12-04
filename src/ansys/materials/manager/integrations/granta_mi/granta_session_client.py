@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -38,7 +38,9 @@ Example
 ::
 
     import webbrowser
-    from ansys.materials.manager.parsers.granta_mi import GrantaMaterialReader, GrantaPickerClient
+    from ansys.materials.manager.integrations.granta_mi import (
+        GrantaMaterialReader, GrantaPickerClient,
+    )
 
     with GrantaPickerClient(base_url="https://cloudserver.com") as client:
         webbrowser.open(client.selection_url)
@@ -115,8 +117,8 @@ class GrantaPickerClient:
     base_url : str
         Base URL for the REST API, e.g. ``"https://cloudserver.com"``. For hosted
         Ansys cloud deployments prefer
-        :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.production`
-        or :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.test`.
+        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production`
+        or :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test`.
     package_name : str, optional
         The package name used to define which material models are exported from
         Granta MI.
@@ -133,13 +135,13 @@ class GrantaPickerClient:
         not a recognized Granta MI deployment and no explicit config is supplied.
     integration_api_path : str | None
         Path to the Integration Service API root relative to ``base_url``.
-        Defaults to :data:`~ansys.materials.manager.parsers.granta_mi.DEFAULT_INTEGRATION_API_PATH`.
+        Defaults to :data:`~._grantami_urls.DEFAULT_INTEGRATION_API_PATH`.
         Ignored when ``integration_api_url`` is set.
     integration_api_url : str | None
         Full Integration Service API URL. When set, overrides ``integration_api_path``.
     selection_path : str | None
         Browser selection path relative to ``base_url``.
-        Defaults to :data:`~ansys.materials.manager.parsers.granta_mi.DEFAULT_MATERIAL_PICKER_PATH`.
+        Defaults to :data:`~._grantami_urls.DEFAULT_MATERIAL_PICKER_PATH`.
     connection : Connection | None
         Optional authenticated connection builder from :class:`~._connection.ConnectedMaterials`.
         When set, authentication is performed through the connection instead of ``oidc_config``.
@@ -270,7 +272,7 @@ class GrantaPickerClient:
         try:
             session = self._raise_on_http_error(self._api.sessions_post(body=payload))
         except ApiException as exc:
-            raise GrantaMIError.from_api_exception(exc) from exc
+            raise GrantaMIError(str(exc), status_code=exc.status_code) from exc
         if not session.id:
             raise GrantaMIError(
                 "Response from Granta MI Integration Service did not contain session id."
@@ -310,7 +312,7 @@ class GrantaPickerClient:
         ----------
         timeout : float
             Total time in seconds to wait for a material selection before raising
-            :class:`~ansys.materials.manager.parsers.granta_mi._exceptions.GrantaMIError`.
+            :class:`~ansys.materials.manager.integrations.granta_mi._exceptions.GrantaMIError`.
             Defaults to 300 seconds (5 minutes).
 
         Returns
@@ -351,7 +353,7 @@ class GrantaPickerClient:
             except ApiException as exc:
                 if exc.status_code == 408 or "timed out" in str(exc).lower():
                     raise GrantaMIError(_TIMEOUT_ERROR_MSG.format(timeout=timeout)) from exc
-                raise GrantaMIError.from_api_exception(exc) from exc
+                raise GrantaMIError(str(exc), status_code=exc.status_code) from exc
             if isinstance(result, HttpError):
                 raise GrantaMIError(
                     f"The Granta MI Integration Service returned an error response: {result}"
@@ -384,7 +386,7 @@ class GrantaPickerClient:
         try:
             result = self._api.sessions_uid_delete(uid=session_id)
         except ApiException as exc:
-            raise GrantaMIError.from_api_exception(exc) from exc
+            raise GrantaMIError(str(exc), status_code=exc.status_code) from exc
         if isinstance(result, HttpError):
             raise GrantaMIError(
                 f"The Granta MI Integration Service returned an error response: {result}"
@@ -399,8 +401,15 @@ class GrantaPickerClient:
             self._api_client = None
             self._api = None
 
-    def __enter__(self) -> "GrantaPickerClient":
-        """Enter the context manager."""
+    def __enter__(self) -> GrantaPickerClient:
+        """
+        Enter the context manager.
+
+        Returns
+        -------
+        GrantaPickerClient
+            This client with an active session.
+        """
         try:
             if self._session_id is None:
                 self.create_session()

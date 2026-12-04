@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -27,7 +27,7 @@ import json
 from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
 from ansys.grantami.integrationcore_openapi.material_models.models import ModelExportResponse
 
-from ansys.materials.manager.parsers.granta_mi.granta_material_reader import (
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
     export_response_from_dict,
 )
 

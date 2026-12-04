@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -42,7 +42,14 @@ _deserializer = Deserializer(_registry)
 
 
 def deserialize_granta_model(model_data: GrantaMaterialModel | dict) -> GrantaMaterialModel:
-    """Deserialize a raw model section dict when tests pass JSON-shaped data."""
+    """
+    Deserialize a raw model section dict when tests pass JSON-shaped data.
+
+    Returns
+    -------
+    GrantaMaterialModel
+        Typed model section.
+    """
     if isinstance(model_data, dict):
         return _deserializer.deserialize(model_data, "MaterialModel")
     return model_data

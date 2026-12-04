@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -20,13 +20,14 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-
 from unittest.mock import MagicMock, patch
 
+from ansys.units import Quantity, UnitSystem
 import pytest
 
-from ansys.materials.manager._models.material import Material
 from ansys.materials.manager.material_manager import MaterialManager
+from ansys.materials.manager.models import Density
+from ansys.materials.manager.models.material import Material
 
 GRANTA_MI_URL = "https://grantamaterials.ansys.com"
 
@@ -34,10 +35,10 @@ _RAW_EXPORT = MagicMock()
 _MATERIAL_DICT = {"Steel": Material(name="Steel", material_id="mat-1")}
 
 _READER_PATH = (
-    "ansys.materials.manager.parsers.granta_mi.granta_material_reader.GrantaMaterialReader"
+    "ansys.materials.manager.integrations.granta_mi.granta_material_reader.GrantaMaterialReader"
 )
 _SESSION_CLIENT_PATH = (
-    "ansys.materials.manager.parsers.granta_mi.granta_session_client.GrantaPickerClient"
+    "ansys.materials.manager.integrations.granta_mi.granta_session_client.GrantaPickerClient"
 )
 
 
@@ -122,6 +123,24 @@ def test_read_from_granta_material_picker_assigns_unused_id(mock_session_client,
     assert manager.materials["Steel"].guid == "guid-1"
 
 
+def test_read_from_granta_material_picker_converts_to_manager_unit_system(
+    mock_session_client, mock_reader
+):
+    manager = MaterialManager(unit_system=UnitSystem(system="SI"))
+    mock_reader.convert_materials.return_value = {
+        "guid-1": Material(
+            name="Steel", models=[Density(density=Quantity(value=[7.85], units="g cm^-3"))]
+        )
+    }
+
+    with patch("webbrowser.open"):
+        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+
+    density = manager.materials["Steel"].get_model_by_name("Density").density
+    assert density.value[0] == pytest.approx(7850.0)
+    assert str(density.unit) == "kg m^-3"
+
+
 def test_read_from_granta_material_picker_disambiguates_name(
     mock_session_client, mock_reader, caplog
 ):
@@ -153,7 +172,7 @@ def test_read_from_granta_material_picker_returns_none(mock_session_client, mock
 
 
 def test_read_from_granta_material_picker_propagates_fetch_error(mock_session_client, mock_reader):
-    from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
+    from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
 
     mock_session_client.fetch_data.side_effect = GrantaMIError("fetch failed")
 
@@ -166,7 +185,7 @@ def test_read_from_granta_material_picker_propagates_fetch_error(mock_session_cl
 def test_from_granta_material_picker_accepts_connected_materials_factory(
     mock_session_client, mock_reader
 ):
-    from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+    from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
     with patch("webbrowser.open"):
         manager = MaterialManager.from_granta_material_picker(

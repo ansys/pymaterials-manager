@@ -43,7 +43,7 @@ from .models import Material, MaterialModel
 from .models._common import _DynaDeck, _DynaKeywordBase, _FluentCore, _MapdlCore
 
 if TYPE_CHECKING:
-    from ansys.materials.manager.parsers.granta_mi._connection import Connection
+    from ansys.materials.manager.integrations.granta_mi._connection import Connection
 
 
 class MaterialManager:
@@ -340,7 +340,7 @@ class MaterialManager:
         granta_mi_url: str | None = None,
         package_name: str | None = None,
         connection: Connection | None = None,
-    ) -> "MaterialManager":
+    ) -> MaterialManager:
         """
         Create a :class:`MaterialManager` pre-populated from a Granta MI Material Picker session.
 
@@ -352,10 +352,10 @@ class MaterialManager:
             pip install ansys-materials-manager[grantami]
 
         Configure the deployment with a
-        :class:`~ansys.materials.manager.parsers.granta_mi.Connection`
-        from :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.production`,
-        :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.test`, or
-        :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.at`. See
+        :class:`~ansys.materials.manager.integrations.granta_mi.Connection`
+        from :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production`,
+        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test`, or
+        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.at`. See
         :ref:`ref_grantami`.
 
         Parameters
@@ -368,7 +368,7 @@ class MaterialManager:
             Granta MI.
         connection : Connection | None
             Connection builder from
-            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
+            :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
             Use this to configure authentication, HTTP session settings, login timeout,
             and API routes before calling this method.
 
@@ -418,7 +418,7 @@ class MaterialManager:
             Granta MI.
         connection : Connection | None
             Connection builder from
-            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
+            :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
 
         Raises
         ------
@@ -429,11 +429,11 @@ class MaterialManager:
         """
         import webbrowser
 
-        from ansys.materials.manager.parsers.granta_mi._connection import (
+        from ansys.materials.manager.integrations.granta_mi._connection import (
             configure_picker_builder,
             resolve_connected_materials,
         )
-        from ansys.materials.manager.parsers.granta_mi.granta_material_reader import (
+        from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
             GrantaMaterialReader,
         )
 
@@ -450,6 +450,9 @@ class MaterialManager:
             raw_data = client.fetch_data()
 
         material_dict = GrantaMaterialReader(raw_data).convert_materials()
+        if self.unit_system is not None:
+            for material in material_dict.values():
+                material.convert_to_unit_system(self.unit_system, self._preferred_units)
         self._add_library(material_dict, assign_new_ids=True)
         self._logger.info("Added %d material(s) from Granta MI.", len(material_dict))
 
@@ -460,12 +463,12 @@ class MaterialManager:
         database_key: str,
         record_history_guids: str | Sequence[str],
         granta_mi_url: str | None = None,
-        package_name: str | None = None,
+        package_name: str | None = "ALL",
         unit_system: str | None = None,
         mmd_ids: list[str] | None = None,
         use_absolute_units: bool | None = None,
         connection: Connection | None = None,
-    ) -> "MaterialManager":
+    ) -> MaterialManager:
         """
         Create a :class:`MaterialManager` populated from a direct MMS export.
 
@@ -487,6 +490,7 @@ class MaterialManager:
             ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
             Analysis package filter (``MMS-Package`` header), e.g. ``"Workbench"``.
+            Defaults to ``"ALL"``. Pass ``None`` for unrestricted models only.
         unit_system : str, optional
             Target unit system, e.g. ``"SI (Consistent)"``.
         mmd_ids : list[str], optional
@@ -495,7 +499,7 @@ class MaterialManager:
             Request absolute unit values where supported.
         connection : Connection | None
             Connection builder from
-            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
+            :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
             Use this to configure authentication, HTTP session settings, login timeout,
             and API routes before calling this method.
 
@@ -527,7 +531,7 @@ class MaterialManager:
         database_key: str,
         record_history_guids: str | Sequence[str],
         granta_mi_url: str | None = None,
-        package_name: str | None = None,
+        package_name: str | None = "ALL",
         unit_system: str | None = None,
         mmd_ids: list[str] | None = None,
         use_absolute_units: bool | None = None,
@@ -550,7 +554,8 @@ class MaterialManager:
             Base URL of a hosted or custom Granta MI instance. Equivalent to
             ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
-            Analysis package filter (``MMS-Package`` header).
+            Analysis package filter (``MMS-Package`` header). Defaults to ``"ALL"``.
+            Pass ``None`` for unrestricted models only.
         unit_system : str, optional
             Target unit system name.
         mmd_ids : list[str], optional
@@ -559,18 +564,18 @@ class MaterialManager:
             Request absolute unit values where supported.
         connection : Connection | None
             Connection builder from
-            :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`.
+            :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
 
         Raises
         ------
         ValueError
             If neither ``connection`` nor ``granta_mi_url`` is supplied.
         """
-        from ansys.materials.manager.parsers.granta_mi._connection import (
+        from ansys.materials.manager.integrations.granta_mi._connection import (
             configure_mms_builder,
             resolve_connected_materials,
         )
-        from ansys.materials.manager.parsers.granta_mi.granta_material_reader import (
+        from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
             GrantaMaterialReader,
         )
 
@@ -591,5 +596,8 @@ class MaterialManager:
             )
 
         material_dict = GrantaMaterialReader(raw_data).convert_materials()
+        if self.unit_system is not None:
+            for material in material_dict.values():
+                material.convert_to_unit_system(self.unit_system, self._preferred_units)
         self._add_library(material_dict, assign_new_ids=True)
         self._logger.info("Added %d material(s) from Granta MI MMS.", len(material_dict))

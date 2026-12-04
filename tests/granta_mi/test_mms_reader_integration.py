@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -22,18 +22,23 @@
 
 """Integration-style unit tests linking MMS export to GrantaMaterialReader."""
 
-from ansys.materials.manager._models._material_models.density import Density
-from ansys.materials.manager.parsers._common import ModelInfo
-from ansys.materials.manager.parsers.granta_mi._granta_model_map import (
+import pytest
+
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_MAP,
 )
-from ansys.materials.manager.parsers.granta_mi.granta_material_reader import GrantaMaterialReader
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    GrantaMaterialReader,
+)
+from ansys.materials.manager.models._material_models.density import Density
 
 from .common import density_model_section, minimal_export
 
 
-def test_mms_export_response_converts_to_materials(_clean_model_maps):
+@pytest.mark.usefixtures("_clean_model_maps")
+def test_mms_export_response_converts_to_materials():
     MODEL_ID_MAP["density"] = Density
     MATERIAL_MODEL_MAP[Density] = ModelInfo(labels=["Density"], attributes=["density"])
 

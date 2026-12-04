@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -45,6 +45,11 @@ def resolve_service_api_url(
     When ``api_url`` is supplied it takes precedence over ``api_path`` and
     ``default_path``. Otherwise ``api_path`` is used when set, falling back to
     ``default_path``.
+
+    Returns
+    -------
+    str
+        Resolved service API URL.
     """
     if api_url is not None:
         return api_url.rstrip("/")

@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -25,9 +25,9 @@ from unittest.mock import MagicMock, patch
 from ansys.openapi.common import ApiClientFactory, ApiException
 import pytest
 
-from ansys.materials.manager.parsers.granta_mi._exceptions import GrantaMIError
-from ansys.materials.manager.parsers.granta_mi._grantami_auth import AnsysIDProduction
-from ansys.materials.manager.parsers.granta_mi._grantami_connect import (
+from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
+from ansys.materials.manager.integrations.granta_mi._grantami_auth import AnsysIDProduction
+from ansys.materials.manager.integrations.granta_mi._grantami_connect import (
     connect_grantami_api,
     prepare_session_configuration,
 )

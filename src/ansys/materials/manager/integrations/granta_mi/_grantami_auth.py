@@ -1,4 +1,4 @@
-# Copyright (C) 2022 - 2026 ANSYS, Inc. and/or its affiliates.
+# Copyright (C) 2022 - 2026 Synopsys, Inc. and ANSYS, Inc. All rights reserved.
 # SPDX-License-Identifier: MIT
 #
 #
@@ -28,7 +28,7 @@ Two pre-built :class:`~ansys.openapi.common.OIDCConfiguration` instances are pro
 * :data:`AnsysIDDevelopment` — Ansys ID development / staging environment.
 
 Hosted Granta MI base URLs are registered on :class:`GrantaMIEnvironment`. Prefer
-:class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials` factory methods
+:class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` factory methods
 (``ConnectedMaterials.production()``, ``ConnectedMaterials.test()``) rather than passing
 environment selectors into client constructors.
 """
@@ -41,7 +41,7 @@ from ansys.openapi.common import OIDCConfiguration
 _logger = logging.getLogger(__name__)
 
 _ANSYSID_PRODUCTION_AUTHORITY = (
-    "https://ansysaccount.b2clogin.com/ansysaccount.onmicrosoft.com/" "B2C_1A_ANSYSID_SIGNUP_SIGNIN"
+    "https://ansysaccount.b2clogin.com/ansysaccount.onmicrosoft.com/B2C_1A_ANSYSID_SIGNUP_SIGNIN"
 )
 _ANSYSID_DEVELOPMENT_AUTHORITY = (
     "https://a365dev.b2clogin.com/a365dev.onmicrosoft.com/B2C_1A_ANSYSID_SIGNUP_SIGNIN"
@@ -49,7 +49,14 @@ _ANSYSID_DEVELOPMENT_AUTHORITY = (
 
 
 def _b2c_well_known_url(authority: str) -> str:
-    """Return the Azure AD B2C OpenID Provider metadata URL for ``authority``."""
+    """
+    Return the Azure AD B2C OpenID Provider metadata URL for ``authority``.
+
+    Returns
+    -------
+    str
+        OpenID Provider metadata URL.
+    """
     return f"{authority.rstrip('/')}/v2.0/.well-known/openid-configuration"
 
 
@@ -151,7 +158,7 @@ def resolve_oidc_configuration(
     ------
     ValueError
         If ``oidc_config`` is ``None`` and ``base_url`` has no hosted preset. The error
-        message matches :meth:`~ansys.materials.manager.parsers.granta_mi.Connection.with_oidc`.
+        message mentions ``Connection.with_oidc``.
     """
     if oidc_config is not None:
         return oidc_config

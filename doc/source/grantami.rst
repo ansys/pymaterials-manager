@@ -81,7 +81,7 @@ Recommended usage
 
 Most applications should start with :class:`~ansys.materials.manager.material_manager.MaterialManager`
 and configure the deployment through
-:class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`. This keeps connection
+:class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`. This keeps connection
 settings (OIDC, HTTP session, API routes, login timeout) on a builder and leaves
 ``MaterialManager`` focused on loading and exporting materials.
 
@@ -95,17 +95,17 @@ settings (OIDC, HTTP session, API routes, login timeout) on a builder and leaves
      - :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_material_picker` or
        :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_mms`
    * - Control the picker session or MMS client directly (for example, custom browser flow)
-     - :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials` →
+     - :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` →
        ``.picker().connect()`` or ``.mms().connect()``
    * - Embed Granta MI into another application with full lifecycle control
-     - :class:`~ansys.materials.manager.parsers.granta_mi.GrantaPickerClient` or
-       :class:`~ansys.materials.manager.parsers.granta_mi.GrantaMmsClient` (advanced)
+     - :class:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient` or
+       :class:`~ansys.materials.manager.integrations.granta_mi.GrantaMmsClient` (advanced)
 
-Configure deployments on a :class:`~ansys.materials.manager.parsers.granta_mi.Connection`
-returned from :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.production`,
-:meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.test`,
-:meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.on_premises`, or
-:meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.at`, then pass that builder
+Configure deployments on a :class:`~ansys.materials.manager.integrations.granta_mi.Connection`
+returned from :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production`,
+:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test`,
+:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.on_premises`, or
+:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.at`, then pass that builder
 to ``MaterialManager`` as ``connection``. For hosted Ansys cloud URLs you may pass
 ``granta_mi_url`` instead — it is equivalent to ``ConnectedMaterials.at(granta_mi_url)``.
 
@@ -115,7 +115,7 @@ Material Picker quick start
 .. code:: python
 
    from ansys.materials.manager.material_manager import MaterialManager
-   from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
    manager = MaterialManager.from_granta_material_picker(
        connection=ConnectedMaterials.production(),
@@ -136,7 +136,7 @@ When you already know the MI database key and record history GUID(s), skip the p
 .. code:: python
 
    from ansys.materials.manager.material_manager import MaterialManager
-   from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
    manager = MaterialManager.from_granta_mms(
        connection=ConnectedMaterials.test(),
@@ -147,6 +147,11 @@ When you already know the MI database key and record history GUID(s), skip the p
    )
 
    manager.write_to_matml("export.matml.xml")
+
+Direct MMS exports default to ``package_name="ALL"`` to consider model definitions for
+all packages. Specify a package such as ``"Workbench"`` to filter them, or pass ``None``
+to include only unrestricted definitions. The models actually exported depend on the
+database, the record's data, and any required constraints.
 
 ``granta_mi_url`` shortcut
 --------------------------
@@ -180,7 +185,7 @@ in JupyterLab for step-by-step execution.
 Deployment configuration
 ========================
 
-:class:`~ansys.materials.manager.parsers.granta_mi.Connection` subclasses
+:class:`~ansys.materials.manager.integrations.granta_mi.Connection` subclasses
 :class:`~ansys.openapi.common.ApiClientFactory` (the same pattern as ``grantami-recordlists``).
 Chain authentication, pick a service, then connect:
 
@@ -200,8 +205,8 @@ Chain authentication, pick a service, then connect:
 Standard Ansys cloud
 --------------------
 
-Use :meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.production` or
-:meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.test` — no URL or OIDC
+Use :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production` or
+:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test` — no URL or OIDC
 configuration is required:
 
 .. list-table::
@@ -224,7 +229,7 @@ Lower-level picker session with the factory:
 
    import webbrowser
 
-   from ansys.materials.manager.parsers.granta_mi import GrantaMaterialReader, ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import GrantaMaterialReader, ConnectedMaterials
 
    with ConnectedMaterials.production().picker(package_name="Workbench").connect() as client:
        webbrowser.open(client.selection_url)
@@ -241,14 +246,14 @@ To rename a material later, update both its ``name`` and its key in
 
 ``GrantaPickerClientBuilder.connect()`` authenticates, creates a server session, and returns a
 client ready for the picker UI. ``GrantaMmsClientBuilder.connect()`` authenticates only; the
-first :meth:`~ansys.materials.manager.parsers.granta_mi.GrantaMmsClient.export_models` call
+first :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaMmsClient.export_models` call
 performs the export.
 
 On-premises and custom deployments
 ----------------------------------
 
 For on-premises Granta MI, use
-:meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.on_premises`
+:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.on_premises`
 with the server root URL. It configures Service Layer authentication, the proxied service routes,
 and the Explore selection URL. Configure authentication using the inherited
 :class:`~ansys.openapi.common.ApiClientFactory` methods:
@@ -262,7 +267,7 @@ and the Explore selection URL. Configure authentication using the inherited
 
 Use ``auth_base_url`` to override the Service Layer authentication URL.
 For custom cloud-style deployments use
-:meth:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials.at`.
+:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.at`.
 
 **MaterialManager** accepts the connection builder as ``connection``. Configure authentication
 and HTTP session settings there, then pass ``package_name`` to
@@ -272,7 +277,7 @@ and HTTP session settings there, then pass ``package_name`` to
 
    from ansys.openapi.common import OIDCConfiguration, SessionConfiguration
    from ansys.materials.manager.material_manager import MaterialManager
-   from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
    oidc_config = OIDCConfiguration(
        client_id="your-public-client-id",
@@ -292,12 +297,12 @@ and HTTP session settings there, then pass ``package_name`` to
    )
 
 API route overrides (see :ref:`ref_grantami_routes`) are configured on the service builder.
-Use :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials` directly when you
+Use :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` directly when you
 need custom Integration Service or MMS paths:
 
 .. code:: python
 
-   from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
    with (
        ConnectedMaterials.at("https://grantami.example.com")
@@ -317,7 +322,7 @@ API routes
 
 On standard Ansys cloud deployments, service URLs are derived from the base URL using these
 default path segments (exported as module constants from
-:mod:`ansys.materials.manager.parsers.granta_mi`):
+:mod:`ansys.materials.manager.integrations.granta_mi`):
 
 .. list-table::
    :header-rows: 1
@@ -344,7 +349,7 @@ Override paths on the service builder before ``connect()``:
 
 .. code:: python
 
-   from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
    with (
        ConnectedMaterials.at("https://grantami.example.com")
@@ -382,7 +387,7 @@ Material Picker
 4. The Material Picker URL is returned for the user to make a selection.
 5. The client polls the session data endpoint until material export data arrives.
 6. The payload is deserialized and converted into
-   :class:`~ansys.materials.manager._models.material.Material` objects.
+   :class:`~ansys.materials.manager.models.material.Material` objects.
 
 Direct MMS export
 -----------------
@@ -391,21 +396,21 @@ Direct MMS export
 2. The client verifies that the MMS API base URL is reachable.
 3. The client calls ``POST /v1/models/export`` with the database key and record history GUID(s).
 4. The export payload is converted into
-   :class:`~ansys.materials.manager._models.material.Material` objects.
+   :class:`~ansys.materials.manager.models.material.Material` objects.
 
 Advanced: direct clients
 ========================
 
-Use :class:`~ansys.materials.manager.parsers.granta_mi.GrantaPickerClient` and
-:class:`~ansys.materials.manager.parsers.granta_mi.GrantaMmsClient` when you need to manage
-the client lifecycle yourself. Prefer :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`
+Use :class:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient` and
+:class:`~ansys.materials.manager.integrations.granta_mi.GrantaMmsClient` when you need to manage
+the client lifecycle yourself. Prefer :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`
 for OIDC presets and route defaults on hosted deployments.
 
 - **Authentication is lazy** — the first API call connects and runs OIDC login.
-- **Picker sessions** — call :meth:`~ansys.materials.manager.parsers.granta_mi.GrantaPickerClient.create_session`
+- **Picker sessions** — call :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.create_session`
   before opening the picker URL, or use the context manager / factory ``connect()`` which
   creates a session for you.
-- **Session cleanup** — :meth:`~ansys.materials.manager.parsers.granta_mi.GrantaPickerClient.delete_session`
+- **Session cleanup** — :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.delete_session`
   clears the local session ID only after a successful server delete, so a failed cleanup can
   be retried.
 
@@ -413,7 +418,7 @@ for OIDC presets and route defaults on hosted deployments.
 
    import webbrowser
 
-   from ansys.materials.manager.parsers.granta_mi import GrantaMaterialReader, GrantaPickerClient
+   from ansys.materials.manager.integrations.granta_mi import GrantaMaterialReader, GrantaPickerClient
 
    with GrantaPickerClient(
        base_url="https://grantamaterials.ansys.com",
@@ -424,7 +429,7 @@ for OIDC presets and route defaults on hosted deployments.
        materials = GrantaMaterialReader(export_data).convert_materials()
 
 For custom deployments, pass ``oidc_config`` and route overrides to the client constructor, or
-build the client through :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials`
+build the client through :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`
 as shown above.
 
 Authentication
@@ -442,7 +447,7 @@ Custom and on-premises deployments
 
 Pass an explicit :class:`~ansys.openapi.common.OIDCConfiguration` via
 :meth:`~ansys.openapi.common.ApiClientFactory.with_oidc` on a
-:class:`~ansys.materials.manager.parsers.granta_mi.Connection`, then call
+:class:`~ansys.materials.manager.integrations.granta_mi.Connection`, then call
 :meth:`~ansys.openapi.common.ApiClientFactory.authorize` before connecting.
 Alternatively, use :meth:`~ansys.openapi.common.ApiClientFactory.with_autologon` or
 :meth:`~ansys.openapi.common.ApiClientFactory.with_credentials` for on-premises Service Layer
@@ -466,7 +471,7 @@ Well-known URL (generic OIDC provider)
 .. code:: python
 
    from ansys.openapi.common import OIDCConfiguration
-   from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
    oidc_config = OIDCConfiguration(
        client_id="your-public-client-id",
@@ -584,7 +589,7 @@ Session options
 
 HTTP session settings are configured with a
 :class:`~ansys.openapi.common.SessionConfiguration` instance from ``ansys-openapi-common``.
-Pass it to the :class:`~ansys.materials.manager.parsers.granta_mi.Connection` constructor
+Pass it to the :class:`~ansys.materials.manager.integrations.granta_mi.Connection` constructor
 before calling ``MaterialManager`` or ``connect()``.
 
 TLS verification, proxies, client certificates, and request timeouts are all configured here.
@@ -594,7 +599,7 @@ There are no separate ``verify_ssl`` arguments on the public Granta MI API.
 
    from ansys.openapi.common import SessionConfiguration
    from ansys.materials.manager.material_manager import MaterialManager
-   from ansys.materials.manager.parsers.granta_mi import Connection
+   from ansys.materials.manager.integrations.granta_mi import Connection
 
    session = SessionConfiguration(verify_ssl=True, request_timeout=60)
    manager = MaterialManager.from_granta_material_picker(
@@ -610,6 +615,7 @@ For advanced usage, see the ``ansys-openapi-common`` documentation for
 
 ``package_name``
    Filters exported material models to those compatible with a target Ansys product.
+   Direct MMS exports default to ``ALL``; the picker retains its service default when omitted.
    Supported values include ``Workbench``, ``Mechanical``, ``LS-DYNA``, ``Discovery``,
    ``Electronics Desktop``, ``Motor-CAD``, ``Sherlock``, and ``Fluent``.
 
@@ -618,12 +624,12 @@ Troubleshooting
 
 ``ValueError: No default OIDC configuration is registered for ...``
    The server URL is not one of the built-in hosted presets. Configure authentication on a
-   :class:`~ansys.materials.manager.parsers.granta_mi.Connection` with
+   :class:`~ansys.materials.manager.integrations.granta_mi.Connection` with
    :meth:`~ansys.openapi.common.ApiClientFactory.with_oidc`,
    :meth:`~ansys.openapi.common.ApiClientFactory.with_autologon`, or
    :meth:`~ansys.openapi.common.ApiClientFactory.with_credentials`, or pass an explicit
-   ``oidc_config`` to :class:`~ansys.materials.manager.parsers.granta_mi.GrantaPickerClient` /
-   :class:`~ansys.materials.manager.parsers.granta_mi.GrantaMmsClient`.
+   ``oidc_config`` to :class:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient` /
+   :class:`~ansys.materials.manager.integrations.granta_mi.GrantaMmsClient`.
 
 ``ImportError: OpenID Connect features are not enabled``
    Install the ``grantami`` extra so that ``ansys-openapi-common[oidc]`` is available:
@@ -641,7 +647,7 @@ Authentication browser window does not complete
 Timed out waiting for a material selection
    The Material Picker was closed without a selection, or the session expired. Increase the
    ``timeout`` argument to
-   :meth:`~ansys.materials.manager.parsers.granta_mi.GrantaPickerClient.fetch_data` if needed.
+   :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.fetch_data` if needed.
 
 .. LINKS AND REFERENCES
 .. _Granta MI Connected Materials: https://www.ansys.com/products/materials/grantami

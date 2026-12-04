@@ -41,12 +41,12 @@ UNIT_SYSTEM = "SI (Consistent)"
 # ## Configure the deployment
 #
 # As with the Material Picker flow, connection settings are applied on a
-# :class:`~ansys.materials.manager.parsers.granta_mi.ConnectedMaterials` builder before calling
+# :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` builder before calling
 # :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_mms`.
 
 # + tags=[]
+from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.material_manager import MaterialManager
-from ansys.materials.manager.parsers.granta_mi import ConnectedMaterials
 
 connection = ConnectedMaterials.test()
 # -
@@ -55,7 +55,7 @@ connection = ConnectedMaterials.test()
 #
 # :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_mms` calls
 # ``POST /v1/models/export`` on the MMS API and converts the response into
-# :class:`~ansys.materials.manager._models.material.Material` objects.
+# :class:`~ansys.materials.manager.models.material.Material` objects.
 
 # + tags=[]
 manager = MaterialManager.from_granta_mms(
