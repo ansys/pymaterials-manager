@@ -22,12 +22,14 @@
 
 """Writer that converts materials into LS-DYNA material keywords."""
 
+from collections.abc import Callable
 from functools import singledispatchmethod
 import warnings
 
 import numpy as np
 
 from ...models import (
+    CoefficientofThermalExpansionIsotropic,
     CoefficientofThermalExpansionOrthotropic,
     Density,
     ElasticityAnisotropic,
@@ -37,52 +39,40 @@ from ...models import (
     IsotropicHardeningVoceLaw,
     Material,
     MaterialModel,
+    SpecificHeat,
+    ThermalConductivityIsotropic,
+    ThermalConductivityOrthotropic,
+    ZeroThermalStrainReferenceTemperatureIsotropic,
 )
 from ...models._common import _DynaDeck, _DynaKeywordBase
-from .._common import get_model_attributes
 from ..base_visitor import BaseVisitor
 from ..material_model_writer_visitor import UnsupportedMaterialModelError
-from ._ls_dyna_builders import (
+from ._ls_dyna_cards import STRUCTURAL_RULES, THERMAL_RULES, CurveRegistry
+from ._ls_dyna_model_data import (
     ORTHOTROPIC_MINOR_POISSONS_RATIOS,
-    CurveRegistry,
-    build_elastic_viscoplastic_thermal,
-    build_piecewise_linear_plasticity,
-    build_temperature_dependent_orthotropic,
-    build_thermal_keywords,
-    constant,
+    Field,
+    InvalidModelData,
+    ModelData,
+    hardening_curves,
     minor_poissons_ratio,
-    needs_elastic_viscoplastic_thermal,
+    model_fields,
     temperatures,
+    values_of,
 )
 from ._ls_dyna_model_map import MATERIAL_MODEL_MAP
-
-_ELASTIC_CARD_MAP = None
-
-
-def _get_elastic_card_map():
-    """
-    Return the constant elasticity cards, loading dyna-core on first use.
-
-    Returns
-    -------
-    dict
-        Mapping of elasticity model classes to LS-DYNA keyword card classes.
-    """
-    global _ELASTIC_CARD_MAP  # noqa: PLW0603
-    if _ELASTIC_CARD_MAP is None:
-        from ansys.dyna.core import keywords as kwd
-
-        _ELASTIC_CARD_MAP = {
-            ElasticityIsotropic: kwd.Mat001,
-            ElasticityOrthotropic: kwd.Mat002,
-            ElasticityAnisotropic: kwd.Mat002Anis,
-        }
-    return _ELASTIC_CARD_MAP
 
 
 class LsDynaWriter(BaseVisitor):
     """
     Write materials to LS-DYNA keyword cards via the visitor pattern.
+
+    Writing happens in two steps, because LS-DYNA merges several material models into one
+    keyword:
+
+    1. The ``visit`` handlers translate each material model into LS-DYNA data (values in
+       LS-DYNA conventions with their temperature grid), independent of the keyword.
+    2. For each material, the first matching card rule of ``_ls_dyna_cards`` selects and fills
+       the keyword from the data of all its models.
 
     The keyword used for a material depends on its models and on whether they depend on the
     temperature:
@@ -118,16 +108,39 @@ class LsDynaWriter(BaseVisitor):
     def __init__(self, materials: list[Material], first_curve_id: int = 1):
         """Initialize the ls dyna writer."""
         super().__init__(materials=materials, model_map=MATERIAL_MODEL_MAP)
-        self._models_per_material: dict[str, dict[type, MaterialModel]] = {
+        self._models_per_material: dict[str, dict[type, ModelData | InvalidModelData]] = {
             material.name: {} for material in materials
         }
         self._curves = CurveRegistry(first_id=first_curve_id)
         self.visit_materials()
 
+    def _store(
+        self,
+        material_name: str,
+        material_model: MaterialModel,
+        translate: Callable[[MaterialModel], ModelData],
+    ) -> None:
+        """
+        Translate a model and store its data for the card selection.
+
+        A model that LS-DYNA cannot represent is stored as invalid: its error is raised only if
+        a keyword uses it, otherwise the model is reported as ignored.
+        """
+        model = material_model.flatten_parameter_grids()
+        try:
+            data = translate(model)
+        except ValueError as error:
+            data = InvalidModelData(error)
+        self._models_per_material[material_name][type(material_model)] = data
+
+    def _mapped_fields(self, model: MaterialModel, grid: np.ndarray | None) -> dict[str, Field]:
+        info = MATERIAL_MODEL_MAP[type(model)]
+        return model_fields(model, info.labels, info.attributes, grid)
+
     @singledispatchmethod
     def visit(self, material_model: MaterialModel, *, material_name: str) -> None:
         """
-        Dispatch LS-DYNA parameter collection by model type.
+        Translate a material model into LS-DYNA data, dispatched by model type.
 
         Raises
         ------
@@ -138,84 +151,109 @@ class LsDynaWriter(BaseVisitor):
             f"{type(self).__name__} has no visit handler for {material_model.__class__.__name__}"
         )
 
-    @visit.register(MaterialModel)
-    def _visit_material_model(self, material_model: MaterialModel, *, material_name: str) -> None:
-        """Collect the models of a material, with their parameter grids flattened."""
-        self._models_per_material[material_name][type(material_model)] = (
-            material_model.flatten_parameter_grids()
+    @visit.register(Density)
+    @visit.register(ZeroThermalStrainReferenceTemperatureIsotropic)
+    def _visit_constant(self, material_model: MaterialModel, *, material_name: str) -> None:
+        """Translate a model that LS-DYNA only accepts as a constant."""
+        self._store(
+            material_name,
+            material_model,
+            lambda model: ModelData(fields=self._mapped_fields(model, None)),
         )
 
-    def _constant_elastic_keyword(self, mid: int, models: dict):
-        """
-        Build the keyword of a constant elasticity model, with its density.
+    @visit.register(ElasticityIsotropic)
+    @visit.register(ElasticityAnisotropic)
+    @visit.register(CoefficientofThermalExpansionOrthotropic)
+    @visit.register(SpecificHeat)
+    @visit.register(ThermalConductivityIsotropic)
+    @visit.register(ThermalConductivityOrthotropic)
+    def _visit_temperature_dependent(
+        self, material_model: MaterialModel, *, material_name: str
+    ) -> None:
+        """Translate a model whose fields map one to one to LS-DYNA, over temperature."""
 
-        Returns
-        -------
-        tuple
-            Keyword card and the set of model classes it covers.
+        def translate(model):
+            grid = temperatures(model)
+            return ModelData(grid, self._mapped_fields(model, grid))
 
-        Raises
-        ------
-        ValueError
-            If the elasticity model depends on the temperature.
-        """
-        elasticity_cls = next(cls for cls in _get_elastic_card_map() if cls in models)
-        if temperatures(models[elasticity_cls]) is not None:
-            raise ValueError(
-                f"LS-DYNA has no purely elastic material that depends on the temperature, "
-                f"'{elasticity_cls.__name__}' needs a hardening model."
-            )
-        target_cls = _get_elastic_card_map()[elasticity_cls]
-        cls_attributes = get_model_attributes(target_cls)
-        card = target_cls(mid=mid)
-        for cls in (Density, elasticity_cls):
-            if cls not in models:
-                continue
-            info = MATERIAL_MODEL_MAP[cls]
-            for label, attribute in zip(info.labels, info.attributes, strict=True):
-                if label in ORTHOTROPIC_MINOR_POISSONS_RATIOS:
-                    continue
-                if label in cls_attributes and getattr(models[cls], attribute) is not None:
-                    setattr(card, label, constant(models[cls], attribute))
-        if elasticity_cls is ElasticityOrthotropic:
-            for label in ORTHOTROPIC_MINOR_POISSONS_RATIOS:
-                values = minor_poissons_ratio(models[elasticity_cls], label)
+        self._store(material_name, material_model, translate)
+
+    @visit.register(ElasticityOrthotropic)
+    def _visit_orthotropic_elasticity(
+        self, material_model: ElasticityOrthotropic, *, material_name: str
+    ) -> None:
+        """Translate orthotropic elasticity, with the minor Poisson's ratios of LS-DYNA."""
+
+        def translate(model):
+            grid = temperatures(model)
+            fields = self._mapped_fields(model, grid)
+            for name in ORTHOTROPIC_MINOR_POISSONS_RATIOS:
+                values = minor_poissons_ratio(model, name)
                 if values is not None:
-                    if not np.all(values == values[0]):
-                        raise ValueError(
-                            f"LS-DYNA cannot represent a varying '{label}' for "
-                            f"'{elasticity_cls.__name__}'."
-                        )
-                    setattr(card, label, float(values[0]))
-        return card, {Density, elasticity_cls}
+                    fields[name] = Field(type(model).__name__, name, values, grid)
+            return ModelData(grid, fields)
 
-    def _structural_keyword(self, mid: int, models: dict):
-        """
-        Return the structural keyword of a material and the model classes it covers.
+        self._store(material_name, material_model, translate)
 
-        Returns
-        -------
-        tuple
-            Keyword card, or None, and the set of model classes it covers.
+    @visit.register(CoefficientofThermalExpansionIsotropic)
+    def _visit_isotropic_expansion(
+        self, material_model: CoefficientofThermalExpansionIsotropic, *, material_name: str
+    ) -> None:
+        """Translate isotropic thermal expansion, secant or instantaneous."""
+
+        def translate(model):
+            grid = temperatures(model)
+            secant = any(
+                qualifier.name == "Definition" and qualifier.value == "Secant"
+                for qualifier in model.model_qualifiers
+            )
+            return ModelData(grid, self._mapped_fields(model, grid), secant=secant)
+
+        self._store(material_name, material_model, translate)
+
+    @visit.register(IsotropicHardening)
+    def _visit_isotropic_hardening(
+        self, material_model: IsotropicHardening, *, material_name: str
+    ) -> None:
+        """Translate multilinear isotropic hardening into stress-strain curves."""
+        self._store(
+            material_name,
+            material_model,
+            lambda model: ModelData(hardening=hardening_curves(model)),
+        )
+
+    @visit.register(IsotropicHardeningVoceLaw)
+    def _visit_voce_hardening(
+        self, material_model: IsotropicHardeningVoceLaw, *, material_name: str
+    ) -> None:
         """
-        isotropic = ElasticityIsotropic in models
-        hardened = IsotropicHardening in models or IsotropicHardeningVoceLaw in models
-        if isotropic and hardened:
-            if needs_elastic_viscoplastic_thermal(models):
-                return build_elastic_viscoplastic_thermal(mid, models, self._curves)
-            return build_piecewise_linear_plasticity(mid, models, self._curves)
-        if ElasticityOrthotropic in models and (
-            temperatures(models[ElasticityOrthotropic]) is not None
-            or CoefficientofThermalExpansionOrthotropic in models
-        ):
-            return build_temperature_dependent_orthotropic(mid, models)
-        if any(cls in models for cls in _get_elastic_card_map()):
-            return self._constant_elastic_keyword(mid, models)
-        return None, set()
+        Translate the Voce law into the ``SIGY``, ``QR1`` and ``CR1`` terms of LS-DYNA.
+
+        A law with a linear term or a saturation parameter varying with the temperature
+        cannot be represented, its error is raised if a keyword uses it.
+        """
+
+        def translate(model):
+            linear = values_of(model.linear_coefficient)
+            if linear is not None and np.any(linear != 0.0):
+                raise ValueError(
+                    "LS-DYNA has no linear term in its Voce law, "
+                    "the linear coefficient must be zero."
+                )
+            grid = temperatures(model)
+            fields = self._mapped_fields(model, grid)
+            saturation = fields.get("cr1")
+            if saturation is not None and not np.all(saturation.values == saturation.values[0]):
+                raise ValueError(
+                    "LS-DYNA cannot vary the Voce saturation parameter with the temperature."
+                )
+            return ModelData(grid, fields)
+
+        self._store(material_name, material_model, translate)
 
     def _to_material_models(self) -> list[_DynaKeywordBase]:
         """
-        Bring to material models.
+        Select and fill the keywords of each material from the data of its models.
 
         Returns
         -------
@@ -225,16 +263,21 @@ class LsDynaWriter(BaseVisitor):
         keywords = []
         for material_name, models in self._models_per_material.items():
             mid = self.get_material_id(material_name)
-            structural, structural_models = self._structural_keyword(mid, models)
-            thermal, thermal_models = build_thermal_keywords(mid, models, self._curves)
-            ignored = set(models) - structural_models - thermal_models
+            consumed: set[type] = set()
+            for rules in (STRUCTURAL_RULES, THERMAL_RULES):
+                builder = next((build for matches, build in rules if matches(models)), None)
+                if builder is None:
+                    continue
+                card, card_models = builder(mid, models, self._curves)
+                keywords.append(card)
+                consumed |= card_models
+            ignored = set(models) - consumed
             if ignored:
                 warnings.warn(
                     f"LS-DYNA writer ignores {sorted(cls.__name__ for cls in ignored)} of "
                     f"material '{material_name}'.",
                     stacklevel=3,
                 )
-            keywords.extend(kwd for kwd in (structural, thermal) if kwd is not None)
             keywords.extend(self._curves.drain())
         return keywords
 

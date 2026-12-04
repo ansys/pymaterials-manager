@@ -199,8 +199,8 @@ serialization or LS-DYNA card composition.
      - Map entry only
    * - LS-DYNA
      - ``integrations/lsdyna/_ls_dyna_model_map.py``
-     - Update ``_get_material_card_map()`` in ``lsdyna_writer.py`` if the model
-       participates in a keyword card
+     - Register the model on a ``visit`` handler of ``LsDynaWriter`` and add or update a
+       card rule in ``_ls_dyna_cards.py`` (see below)
 
 **Simple case** (example: density to MAPDL ``DENS``):
 
@@ -213,9 +213,18 @@ After adding the map entry, the writer's default ``visit`` handler serializes th
 model. No changes to ``MapdlWriter`` are required.
 
 **LS-DYNA card composition**: LS-DYNA merges multiple models into one keyword
-card. Ensure each constituent model is in ``_ls_dyna_model_map.py``, then add or
-update an entry in ``_get_material_card_map()`` keyed by the tuple of model
-classes present on a :class:`~ansys.materials.manager.models.Material`.
+card, so :class:`~ansys.materials.manager.integrations.LsDynaWriter` writes in two
+steps:
+
+1. **Visit**: each model type has a ``@visit.register`` handler that translates the
+   model into LS-DYNA data (``ModelData`` in ``_ls_dyna_model_data.py``): values keyed
+   by the LS-DYNA field names of ``_ls_dyna_model_map.py``, in LS-DYNA conventions
+   (e.g. minor Poisson's ratios), with their temperature grid. Models whose fields map
+   one to one only need to be registered on an existing handler.
+2. **Card selection**: for each material, the first matching rule of
+   ``STRUCTURAL_RULES`` and ``THERMAL_RULES`` in ``_ls_dyna_cards.py`` builds the
+   keyword from the data of all its models. A new keyword needs a predicate and a
+   builder; models a builder does not consume are reported with a warning.
 
 
 ``is_supported`` and unsupported models

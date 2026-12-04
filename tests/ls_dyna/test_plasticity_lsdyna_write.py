@@ -272,3 +272,20 @@ def test_unmapped_models_are_reported():
         keywords = _write(_elasticity(), expansion_only)
 
     assert [kw.subkeyword for kw in keywords] == ["001"]
+
+
+def test_invalid_model_not_used_by_any_keyword_is_only_reported():
+    # Without isotropic elasticity no keyword uses the Voce law, so its unsupported linear
+    # term is not an error.
+    with pytest.warns(UserWarning, match="IsotropicHardeningVoceLaw"):
+        keywords = _write(_voce(linear=10.0))
+
+    assert keywords == []
+
+
+def test_invalid_model_used_by_a_keyword_raises_on_write():
+    material = Material(name="Steel", material_id=7, models=[_elasticity(), _voce(linear=10.0)])
+    writer = LsDynaWriter([material])
+
+    with pytest.raises(ValueError, match="linear"):
+        writer.write()
