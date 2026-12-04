@@ -28,14 +28,14 @@ import inspect
 from pydantic import BaseModel
 
 from ...models import InterpolationOptions, Material
-from ...models import _material_models as PydanticModels
+from ...models import _material_models as pydantic_models
 from ...models._common import _MapdlCore
 
 # Discover all Pydantic models in the module dynamically
 # could be fixed and integrated with the one below
 MODEL_REGISTRY = {
     name: cls
-    for name, cls in inspect.getmembers(PydanticModels, inspect.isclass)
+    for name, cls in inspect.getmembers(pydantic_models, inspect.isclass)
     if issubclass(cls, BaseModel) and cls is not BaseModel
 }
 
@@ -285,7 +285,7 @@ def _parse_tb_table(table_str: str) -> dict:
             continue
         if len(parts) > 2:
             if parts[0] == "C" and type(_try_parse_value(parts[1])) == int:
-                parts = [parts[0] + parts[1]] + parts[2:]
+                parts = [parts[0] + parts[1], *parts[2:]]
         key = parts[0]
         if (
             key.lower() in skip_lines

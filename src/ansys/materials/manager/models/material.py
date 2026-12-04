@@ -20,8 +20,9 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Material definition holding a collection of material models."""
+
 from collections import Counter
-from typing import List
 import uuid
 
 from ansys.units import PreferredUnits, UnitSystem
@@ -38,7 +39,7 @@ class Material:
     """
 
     name: str
-    models: List[MaterialModel]
+    models: list[MaterialModel]
     _mat_id: str
     _guid: str
 
@@ -46,7 +47,7 @@ class Material:
         self,
         name: str,
         material_id: str | None = None,
-        models: list[MaterialModel] = [],
+        models: list[MaterialModel] | None = None,
         guid: str | None = None,
     ) -> None:
         """
@@ -56,23 +57,23 @@ class Material:
 
         Parameters
         ----------
-        material_name : str
+        name : str
             Name of the material.
         material_id : str | None
             ID to associate with this material.
         models : list[MaterialModel]
             list of material models.
-        uuid : str | None
+        guid : str | None
             Unique identifier for the material.
         """
         self.name = name
         self._mat_id = material_id
-        if uuid is not None:
+        if guid is not None:
             self._guid = guid
         else:
             self._guid = str(uuid.uuid4())  # Generate a new UUID if not provided
         self._models = []
-        self._models.extend(models)
+        self._models.extend(models or [])
         self._check_unique_models()
 
     @property
@@ -101,7 +102,13 @@ class Material:
 
     @models.setter
     def models(self, value: list[MaterialModel]) -> None:
-        """Set the material models."""
+        """Set the material models.
+
+        Raises
+        ------
+        TypeError
+            If ``value`` is not a list.
+        """
         if not isinstance(value, list):
             raise TypeError("models must be a list of MaterialModel instances.")
         self._models = value
@@ -122,7 +129,18 @@ class Material:
         self._check_unique_models()
 
     def get_model_by_name(self, model_name: str) -> MaterialModel | None:
-        """Get the material model with a given model name."""
+        """Get the material model with a given model name.
+
+        Parameters
+        ----------
+        model_name : str
+            Name of the material model, compared case-insensitively.
+
+        Returns
+        -------
+        MaterialModel | None
+            The matching material model, or ``None`` if not found.
+        """
         model = None
         for mat_model in self._models:
             if model_name.lower() == mat_model.name.lower():

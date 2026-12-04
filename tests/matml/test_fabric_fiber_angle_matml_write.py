@@ -64,10 +64,10 @@ def test_write_constant_fabric_fiber_angle_0_deg():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(FABRIC_FIBER_ANGLE, "r") as file:
+    with open(FABRIC_FIBER_ANGLE) as file:
         data = file.read()
         assert data == material_string
-    with open(FABRIC_FIBER_ANGLE_METADATA, "r") as file:
+    with open(FABRIC_FIBER_ANGLE_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -115,10 +115,10 @@ def test_write_variable_fabric_fiber_angle():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(FABRIC_FIBER_ANGLE_VARIABLE, "r") as file:
+    with open(FABRIC_FIBER_ANGLE_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(FABRIC_FIBER_ANGLE_VARIABLE_METADATA, "r") as file:
+    with open(FABRIC_FIBER_ANGLE_VARIABLE_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -140,9 +140,9 @@ def test_write_ply_type():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(PLY_TYPE, "r") as file:
+    with open(PLY_TYPE) as file:
         data = file.read()
         assert data == material_string
-    with open(PLY_TYPE_METADATA, "r") as file:
+    with open(PLY_TYPE_METADATA) as file:
         data = file.read()
         assert data == metadata_string

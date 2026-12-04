@@ -27,7 +27,7 @@ from ._common import *
 from ._material_models import *
 from .material import Material
 
-__all__ = [
+__all__ = [  # noqa: PLE0604
     "Material",
     "IndependentParameter",
     "InterpolationOptions",

@@ -102,7 +102,9 @@ def test_validate_model_7():
             IndependentParameter(name="Temperature", values=Quantity(value=[1.0, 2.0], units="C"))
         ],
     )
-    with pytest.raises(Exception) as error_info:
+    with pytest.raises(
+        Exception, match="The number independent parameters Temperature"
+    ) as error_info:
         density.validate_model()
     assert (
         error_info.value.args[0]
@@ -117,7 +119,9 @@ def test_validate_model_8():
             IndependentParameter(name="Temperature", values=Quantity(value=[1.0], units="C"))
         ],
     )
-    with pytest.raises(Exception) as error_info:
+    with pytest.raises(
+        Exception, match="The number independent parameters Temperature"
+    ) as error_info:
         density.validate_model()
     assert (
         error_info.value.args[0]
@@ -132,7 +136,9 @@ def test_validate_model_9():
             IndependentParameter(name="Temperature", values=Quantity(value=[1.0, 2.0], units="C"))
         ],
     )
-    with pytest.raises(Exception) as error_info:
+    with pytest.raises(
+        Exception, match="The number independent parameters Temperature"
+    ) as error_info:
         density.validate_model()
     assert (
         error_info.value.args[0]
@@ -147,7 +153,9 @@ def test_validate_model_10():
             IndependentParameter(name="Temperature", values=Quantity(value=1.0, units="C"))
         ],
     )
-    with pytest.raises(Exception) as error_info:
+    with pytest.raises(
+        Exception, match="The number independent parameters Temperature"
+    ) as error_info:
         density.validate_model()
     assert (
         error_info.value.args[0]

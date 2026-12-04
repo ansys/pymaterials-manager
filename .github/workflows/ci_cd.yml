@@ -59,6 +59,23 @@ jobs:
           python-version: ${{ env.MAIN_PYTHON_VERSION }}
           skip-install: false
 
+  type-check:
+    name: "Running type checks"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.3.2  # zizmor: ignore[cache-poisoning,ref-version-mismatch] - This job does not produce artifacts used by release, zizmor cannot handle version number and ignore statements on the same line
+        with:
+          python-version: ${{ env.MAIN_PYTHON_VERSION }}
+
+      - name: Run ty
+        run: uv run --frozen ty check --exit-zero-on-warning
+
   doc-style:
     name: "Running documentation style checks"
     runs-on: ubuntu-latest

@@ -44,7 +44,7 @@ def mapdl():
 
 
 def test_constant_density_mapdl_read(mapdl):
-    with open(CONSTANT_DENSITY, "r") as file:
+    with open(CONSTANT_DENSITY) as file:
         data = file.read()
     mapdl.input_strings(data)
     materials = read_mapdl(mapdl)
@@ -57,7 +57,7 @@ def test_constant_density_mapdl_read(mapdl):
 
 
 def test_variable_density_mapdl_read(mapdl):
-    with open(VARIABLE_DENSITY_TEMP, "r") as file:
+    with open(VARIABLE_DENSITY_TEMP) as file:
         data = file.read()
     mapdl.input_strings(data)
     materials = read_mapdl(mapdl)

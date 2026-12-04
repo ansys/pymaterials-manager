@@ -82,10 +82,10 @@ def test_write_constant_strain_limits_orthotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(STRAIN_LIMITS_ORTHOTROPIC, "r", encoding="utf8") as file:
+    with open(STRAIN_LIMITS_ORTHOTROPIC, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(STRAIN_LIMITS_ORTHOTROPIC_METADATA, "r") as file:
+    with open(STRAIN_LIMITS_ORTHOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -110,10 +110,10 @@ def test_write_constant_strain_limits_isotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(STRAIN_LIMITS_ISOTROPIC, "r", encoding="utf8") as file:
+    with open(STRAIN_LIMITS_ISOTROPIC, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(STRAIN_LIMITS_ISOTROPIC_METADATA, "r") as file:
+    with open(STRAIN_LIMITS_ISOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -137,10 +137,10 @@ def test_write_variable_strain_limits_isotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(STRAIN_LIMITS_ISOTROPIC_VARIABLE, "r", encoding="utf8") as file:
+    with open(STRAIN_LIMITS_ISOTROPIC_VARIABLE, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(STRAIN_LIMITS_ISOTROPIC_METADATA, "r") as file:
+    with open(STRAIN_LIMITS_ISOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -177,9 +177,9 @@ def test_write_variable_strain_limits_orthotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(STRAIN_LIMITS_ORTHOTROPIC_VARIABLE, "r", encoding="utf8") as file:
+    with open(STRAIN_LIMITS_ORTHOTROPIC_VARIABLE, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(STRAIN_LIMITS_ORTHOTROPIC_METADATA, "r") as file:
+    with open(STRAIN_LIMITS_ORTHOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string

@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Reader that builds materials from Granta MI REST API responses."""
+
 import json
 import logging
 import warnings
@@ -168,6 +170,11 @@ class RestMaterialReader:
         -------
         Material
             A populated ``Material`` object.
+
+        Raises
+        ------
+        GrantaMIError
+            If the material record is missing a required field.
         """
         try:
             name = material_data["materialName"]
@@ -267,6 +274,11 @@ class RestMaterialReader:
         dict
             One material record dict per iteration.
 
+        Raises
+        ------
+        GrantaMIError
+            If the ``"value"`` envelope cannot be parsed as JSON.
+
         Warnings
         --------
         The ``raw_data`` parameter is the 'outer' response. It should contain a JSON-encoded
@@ -283,8 +295,7 @@ class RestMaterialReader:
                 ) from exc
         material_records = raw_data.get("materials", [])
         _logger.debug("Found %d material record(s) in response.", len(material_records))
-        for material_data in material_records:
-            yield material_data
+        yield from material_records
 
     @staticmethod
     def _iter_model_sections(material_data: dict):

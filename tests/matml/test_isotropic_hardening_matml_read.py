@@ -223,7 +223,7 @@ def test_read_constant_multilinear_isotropic_hardening_material():
         7.88860905221012e-31,
         7.88860905221012e-31,
     ]
-    isotropic_hardening.independent_parameters[1].values.unit == "C"
+    assert isotropic_hardening.independent_parameters[1].values.unit == "C"
 
 
 def test_read_variable_multilinear_isotropic_hardening_material():
@@ -335,7 +335,7 @@ def test_read_variable_multilinear_isotropic_hardening_material():
         0.003439709,
         0.003864545,
     ]
-    isotropic_hardening.independent_parameters[0].values.unit == "m m^-1"
+    assert isotropic_hardening.independent_parameters[0].values.unit == "m m^-1"
     assert isotropic_hardening.independent_parameters[1].name == "Temperature"
     assert isotropic_hardening.independent_parameters[1].values.value.tolist() == [
         22,
@@ -386,4 +386,4 @@ def test_read_variable_multilinear_isotropic_hardening_material():
         45,
         45,
     ]
-    isotropic_hardening.independent_parameters[1].values.unit == "C"
+    assert isotropic_hardening.independent_parameters[1].values.unit == "C"

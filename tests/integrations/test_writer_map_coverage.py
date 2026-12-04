@@ -42,7 +42,7 @@ from ansys.materials.manager.models import Material
 
 
 @pytest.mark.parametrize(
-    "writer_cls,model_map",
+    ("writer_cls", "model_map"),
     [
         (MatmlWriter, MATML_MAP),
         (MapdlWriter, MAPDL_MAP),

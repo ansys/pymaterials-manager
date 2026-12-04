@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Base visitor for traversing materials and their models."""
+
 import functools
 from typing import Any
 import warnings
@@ -33,7 +35,14 @@ from .material_model_writer_visitor import (
 
 
 def _visit_registry(visitor_cls: type) -> dict | None:
-    """Return the singledispatch registry for a writer's ``visit`` method, if any."""
+    """
+    Return the singledispatch registry for a writer's ``visit`` method, if any.
+
+    Returns
+    -------
+    dict | None
+        The dispatcher registry, or ``None`` if ``visit`` is not a singledispatchmethod.
+    """
     visit = visitor_cls.__dict__.get("visit")
     if visit is None:
         return None
@@ -109,9 +118,9 @@ class BaseVisitor(MaterialModelWriterVisitor):
         int
             Material id.
         """
-        return [material.mat_id for material in self._materials if material.name == material_name][
-            0
-        ]
+        return next(
+            material.mat_id for material in self._materials if material.name == material_name
+        )
 
     def is_supported(self, material_model: MaterialModel) -> bool:
         """
@@ -137,7 +146,14 @@ class BaseVisitor(MaterialModelWriterVisitor):
         return self._has_visit_handler(model_cls)
 
     def _has_visit_handler(self, model_cls: type) -> bool:
-        """Return whether ``visit`` can dispatch for ``model_cls``."""
+        """
+        Return whether ``visit`` can dispatch for ``model_cls``.
+
+        Returns
+        -------
+        bool
+            ``True`` if a visit handler exists for the model class or one of its bases.
+        """
         registry = _visit_registry(type(self))
         if registry is not None:
             registered = {cls for cls in registry if cls is not object}
@@ -149,7 +165,14 @@ class BaseVisitor(MaterialModelWriterVisitor):
         return False
 
     def _populate_dependent_parameters(self, material_model: MaterialModel) -> dict:
-        """Populate dependent parameters with quantity-like values."""
+        """
+        Populate dependent parameters with quantity-like values.
+
+        Returns
+        -------
+        dict
+            Mapping of parameter label to quantity, omitting parameters whose value is ``None``.
+        """
         if material_model.__class__ in self._model_map:
             mapping = self._model_map[material_model.__class__]
             if mapping.method_write:
@@ -159,7 +182,11 @@ class BaseVisitor(MaterialModelWriterVisitor):
                     return {}
                 labels = mapping.labels
                 quantities = [getattr(material_model, label) for label in mapping.attributes]
-            return {label: qty for label, qty in zip(labels, quantities) if qty is not None}
+            return {
+                label: qty
+                for label, qty in zip(labels, quantities, strict=False)
+                if qty is not None
+            }
         return {}
 
     def visit(self, model: MaterialModel, *, material_name: str) -> Any:
@@ -167,6 +194,11 @@ class BaseVisitor(MaterialModelWriterVisitor):
 
         Concrete writers override this method (typically with
         ``@functools.singledispatchmethod``) to provide format-specific handlers.
+
+        Raises
+        ------
+        UnsupportedMaterialModelError
+            If no visit handler exists for the model type.
         """
         raise UnsupportedMaterialModelError(
             f"{type(self).__name__} has no visit handler for {model.__class__.__name__}"

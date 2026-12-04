@@ -20,17 +20,18 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 import re
-from typing import Any, Sequence, Union
+from typing import Any
 import uuid
 import xml.etree.ElementTree as ET  # nosec B405
 
 from ansys.units import PreferredUnits, Quantity, Unit, UnitSystem
 
-from . import _matml_strings as matml_strings
 from ... import models as _models_package
 from ...models import IndependentParameter, InterpolationOptions, ModelQualifier
+from . import _matml_strings as matml_strings
 
 MODEL_NAMESPACE = f"{_models_package.__name__}."
 
@@ -57,7 +58,7 @@ class PropertySet:
     unit_name: str
 
 
-def convert(data: str, target: str) -> Union[str, float, list[float]]:
+def convert(data: str, target: str) -> str | float | list[float]:
     """
     Convert data to the target format.
 
@@ -72,6 +73,11 @@ def convert(data: str, target: str) -> Union[str, float, list[float]]:
     -------
     Union[str, float, list[float]]
         The converted data.
+
+    Raises
+    ------
+    RuntimeError
+        If ``target`` is not a supported format.
     """
     if target == "string":
         return data
@@ -160,6 +166,7 @@ def read_qualifiers(property_node: ET.Element) -> dict:
     ----------
     property_node : ET.Element
         The XML node containing qualifier information.
+
     Returns
     -------
     dict
@@ -181,6 +188,7 @@ def read_property_sets_and_parameters(bulkdata: ET.Element, metadata_dict: dict)
         The XML node containing bulk data information.
     metadata_dict : dict
         A dictionary containing metadata entries.
+
     Returns
     -------
     dict
@@ -237,10 +245,16 @@ def read_transfer_ids(root: ET.Element, materials: dict[str, dict]) -> dict[str,
         The XML root node.
     materials : dict[str, dict]
         A dictionary containing material entries.
+
     Returns
     -------
     dict[str, str]
         A dictionary mapping material names to their transfer IDs.
+
+    Raises
+    ------
+    RuntimeError
+        If a material in the transfer element is not present in ``materials``.
     """
     transfer_ids = {}
     wb_transfer_element = root.find(matml_strings.WBTRANSFER_KEY)
@@ -272,6 +286,7 @@ def read_materials(matml_doc_node: ET.Element, metadata_dict: dict) -> dict:
         The XML node containing material information.
     metadata_dict : dict
         A dictionary containing metadata entries.
+
     Returns
     -------
     dict
@@ -354,6 +369,7 @@ def convert_to_float_or_keep(val: float | str | None) -> float | str | None:
     ----------
     val : str | None
         The value to convert.
+
     Returns
     -------
     float | str | None
@@ -425,6 +441,7 @@ def fill_independent_parameter(
     ----------
     param_value : Parameter
         The parameter to convert.
+
     Returns
     -------
     IndependentParameter
@@ -478,7 +495,19 @@ def fill_interpolation_options(variable_options: dict) -> InterpolationOptions:
 
 
 def parse_unit_string(unit_str: str) -> list[tuple[str, int]]:
-    """Parse a unit string into a list of tuples."""
+    """
+    Parse a unit string into a list of tuples.
+
+    Returns
+    -------
+    list[tuple[str, int]]
+        Pairs of unit name and integer power.
+
+    Raises
+    ------
+    ValueError
+        If a unit token does not have a valid format.
+    """
     if unit_str.strip().lower() == matml_strings.UNITLESS_KEY.lower():
         return [(matml_strings.UNITLESS_KEY, 1)]
 

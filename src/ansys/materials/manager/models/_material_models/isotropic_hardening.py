@@ -53,7 +53,13 @@ class IsotropicHardening(MaterialModel):
         return values
 
     def validate_model(self):
-        """Override the validate_model implementation from the baseclass."""
+        """Override the validate_model implementation from the baseclass.
+
+        Raises
+        ------
+        Exception
+            If the plastic strain independent parameter has not been provided.
+        """
         is_plastic_strain = [
             True if ind_par.name == "Plastic Strain" else False
             for ind_par in self.independent_parameters

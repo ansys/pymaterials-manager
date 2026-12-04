@@ -58,7 +58,7 @@ def test_density_constant_no_temp():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(CONSTANT_DENSITY, "r") as file:
+    with open(CONSTANT_DENSITY) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -78,7 +78,7 @@ def test_density_single_temp():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(CONSTANT_DENSITY, "r") as file:
+    with open(CONSTANT_DENSITY) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -98,7 +98,7 @@ def test_density_temp_1():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(VARIABLE_DENSITY_TEMP_1, "r") as file:
+    with open(VARIABLE_DENSITY_TEMP_1) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -121,7 +121,7 @@ def test_density_temp_2():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(VARIABLE_DENSITY_TEMP_2, "r") as file:
+    with open(VARIABLE_DENSITY_TEMP_2) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -148,7 +148,7 @@ def test_density_a11_a22():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(VARIABLE_DENSITY_A11_A22, "r") as file:
+    with open(VARIABLE_DENSITY_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -210,7 +210,7 @@ def test_density_temp_a11_a22():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(VARIABLE_DENSITY_TEMP_A11_A22, "r") as file:
+    with open(VARIABLE_DENSITY_TEMP_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -288,7 +288,7 @@ def test_temp_a11_a22_interpolation():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(VARIABLE_DENSITY_TEMP_A11_A22_INTERP, "r") as file:
+    with open(VARIABLE_DENSITY_TEMP_A11_A22_INTERP) as file:
         data = file.read()
         assert data == material_strings[0]
 

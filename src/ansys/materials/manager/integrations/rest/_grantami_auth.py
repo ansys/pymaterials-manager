@@ -28,8 +28,8 @@ supply the identity-provider-specific constants.
 
 Two pre-built configurations are provided:
 
-* :class:`AnsysIDProduction` — Ansys ID production environment.
-* :class:`AnsysIDDevelopment` — Ansys ID development / staging environment.
+* :class:`AnsysIDProduction` - Ansys ID production environment.
+* :class:`AnsysIDDevelopment` - Ansys ID development / staging environment.
 """
 
 from abc import ABC

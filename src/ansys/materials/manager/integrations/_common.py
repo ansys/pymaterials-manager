@@ -20,13 +20,14 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from collections.abc import Callable
 from dataclasses import dataclass
 import os
-from typing import Any, Callable, Optional, Union
+from typing import Any
 
 from ..models import ModelQualifier
 
-_PATH_TYPE = Union[str, os.PathLike]
+_PATH_TYPE = str | os.PathLike
 
 
 @dataclass
@@ -49,26 +50,40 @@ class ModelInfo:
     attributes : list[str], optional
         Python attribute names on the model class, in the same order as *labels*.
     method_write : callable, optional
-        ``(model_instance) -> (labels, quantities)`` — overrides *labels* / *attributes*
+        ``(model_instance) -> (labels, quantities)`` - overrides *labels* / *attributes*
         for serialization.
     method_read : callable, optional
-        ``(source_dict) -> (attribute_names, values)`` — overrides *labels* / *attributes*
+        ``(source_dict) -> (attribute_names, values)`` - overrides *labels* / *attributes*
         for deserialization.
     """
 
-    labels: Optional[list[str] | list[list[str]]] = None
-    attributes: Optional[list[str]] = None
-    method_write: Optional[Callable[..., Any]] = None
-    method_read: Optional[Callable[..., Any]] = None
+    labels: list[str] | list[list[str]] | None = None
+    attributes: list[str] | None = None
+    method_write: Callable[..., Any] | None = None
+    method_read: Callable[..., Any] | None = None
 
 
 def normalize_key(classes: tuple[type]) -> tuple[type]:
-    """Normalize the mat card registry key."""
+    """
+    Normalize the mat card registry key.
+
+    Returns
+    -------
+    tuple[type]
+        The model classes sorted by class name.
+    """
     return tuple(sorted(classes, key=lambda cls: cls.__name__))
 
 
 def get_model_attributes(model):
-    """Get model attributes."""
+    """
+    Get model attributes.
+
+    Returns
+    -------
+    list[str]
+        Names of the public, non-callable attributes of the model.
+    """
     return [
         a
         for a in dir(model)
@@ -84,6 +99,7 @@ def get_creep_flag(qualifiers: list[ModelQualifier]) -> int:
     ----------
     qualifiers : list[ModelQualifier]
         List of model qualifiers.
+
     Returns
     -------
     int

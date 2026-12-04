@@ -20,8 +20,10 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import warnings
+"""Writer that converts materials into LS-DYNA material keywords."""
+
 from functools import singledispatchmethod
+import warnings
 
 from ...models import (
     CoefficientofThermalExpansionOrthotropic,
@@ -54,8 +56,15 @@ _ELASTIC_CARD_MAP = None
 
 
 def _get_elastic_card_map():
-    """Return the constant elasticity cards, loading dyna-core on first use."""
-    global _ELASTIC_CARD_MAP
+    """
+    Return the constant elasticity cards, loading dyna-core on first use.
+
+    Returns
+    -------
+    dict
+        Mapping of elasticity model classes to LS-DYNA keyword card classes.
+    """
+    global _ELASTIC_CARD_MAP  # noqa: PLW0603
     if _ELASTIC_CARD_MAP is None:
         from ansys.dyna.core import keywords as kwd
 
@@ -112,7 +121,14 @@ class LsDynaWriter(BaseVisitor):
 
     @singledispatchmethod
     def visit(self, material_model: MaterialModel, *, material_name: str) -> None:
-        """Dispatch LS-DYNA parameter collection by model type."""
+        """
+        Dispatch LS-DYNA parameter collection by model type.
+
+        Raises
+        ------
+        UnsupportedMaterialModelError
+            If no visit handler exists for the model type.
+        """
         raise UnsupportedMaterialModelError(
             f"{type(self).__name__} has no visit handler for {material_model.__class__.__name__}"
         )
@@ -125,7 +141,19 @@ class LsDynaWriter(BaseVisitor):
         )
 
     def _constant_elastic_keyword(self, mid: int, models: dict):
-        """Build the keyword of a constant elasticity model, with its density."""
+        """
+        Build the keyword of a constant elasticity model, with its density.
+
+        Returns
+        -------
+        tuple
+            Keyword card and the set of model classes it covers.
+
+        Raises
+        ------
+        ValueError
+            If the elasticity model depends on the temperature.
+        """
         elasticity_cls = next(cls for cls in _get_elastic_card_map() if cls in models)
         if temperatures(models[elasticity_cls]) is not None:
             raise ValueError(
@@ -139,13 +167,20 @@ class LsDynaWriter(BaseVisitor):
             if cls not in models:
                 continue
             info = MATERIAL_MODEL_MAP[cls]
-            for label, attribute in zip(info.labels, info.attributes):
+            for label, attribute in zip(info.labels, info.attributes, strict=True):
                 if label in cls_attributes and getattr(models[cls], attribute) is not None:
                     setattr(card, label, constant(models[cls], attribute))
         return card, {Density, elasticity_cls}
 
     def _structural_keyword(self, mid: int, models: dict):
-        """Return the structural keyword of a material and the model classes it covers."""
+        """
+        Return the structural keyword of a material and the model classes it covers.
+
+        Returns
+        -------
+        tuple
+            Keyword card, or None, and the set of model classes it covers.
+        """
         isotropic = ElasticityIsotropic in models
         hardened = IsotropicHardening in models or IsotropicHardeningVoceLaw in models
         if isotropic and hardened:
@@ -162,7 +197,14 @@ class LsDynaWriter(BaseVisitor):
         return None, set()
 
     def _to_material_models(self) -> list[_DynaKeywordBase]:
-        """Bring to material models."""
+        """
+        Bring to material models.
+
+        Returns
+        -------
+        list[_DynaKeywordBase]
+            LS-DYNA keyword cards of the materials, with their curves and tables.
+        """
         keywords = []
         for material_name, models in self._models_per_material.items():
             mid = self.get_material_id(material_name)
