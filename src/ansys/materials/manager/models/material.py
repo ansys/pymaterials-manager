@@ -68,7 +68,7 @@ class Material:
         """
         self.name = name
         self._mat_id = material_id
-        if uuid is not None:
+        if guid is not None:
             self._guid = guid
         else:
             self._guid = str(uuid.uuid4())  # Generate a new UUID if not provided
