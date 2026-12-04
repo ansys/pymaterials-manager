@@ -528,7 +528,11 @@ class MaterialModel(BaseModel, abc.ABC):
             evaluation_points.append(value if isinstance(value, list) else [value], value_idx)
         query.inputs.evaluation_points.connect(evaluation_points)
         query.run()
-        return query.outputs.evaluation.get_data().data
+        # ``.data`` is a zero-copy view on the memory of the DPF output field, which is released
+        # when this function returns (together with ``query``). Returning the view lets callers
+        # read freed memory: on Linux the results came back as garbage (~1e-315 or non-finite).
+        # ``tolist()`` copies the values into Python floats while the field is still alive.
+        return query.outputs.evaluation.get_data().data.tolist()
 
     def get_independent_parameter_by_name(self, name: str) -> IndependentParameter | None:
         """Get the independent parameter with a given name.
