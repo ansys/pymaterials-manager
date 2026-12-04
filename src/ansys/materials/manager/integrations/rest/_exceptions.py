@@ -24,10 +24,6 @@
 class AuthenticationError(Exception):
     """Exception caused by an authentication error."""
 
-    pass
-
 
 class GrantaMIError(Exception):
     """Exception caused by a Granta MI error."""
-
-    pass

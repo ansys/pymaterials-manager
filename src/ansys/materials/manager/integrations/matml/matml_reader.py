@@ -24,15 +24,14 @@
 
 import os
 from pydoc import locate
-from typing import Optional, Union
 import warnings
 
 from ansys.units import PreferredUnits, Quantity, UnitSystem
 from defusedxml.ElementTree import fromstring
 
-from . import _matml_strings as matml_strings
 from ... import models as _models_package
 from ...models import Material, MaterialModel
+from . import _matml_strings as matml_strings
 from ._matml_model_map import MATERIAL_MODEL_MAP
 from ._matml_parser import (
     fill_independent_parameter,
@@ -44,7 +43,7 @@ from ._matml_parser import (
     read_transfer_ids,
 )
 
-_PATH_TYPE = Union[str, os.PathLike]
+_PATH_TYPE = str | os.PathLike
 MODEL_NAMESPACE = f"{_models_package.__name__}."
 
 
@@ -76,6 +75,13 @@ class MatmlReader:
         ----------
         file_path :
             MatML (engineering data xml) file path
+
+        Raises
+        ------
+        ValueError
+            If ``preferred_units`` is given without ``unit_system``.
+        RuntimeError
+            If the file does not exist.
         """
         if preferred_units is not None and unit_system is None:
             raise ValueError("unit_system is required when preferred_units are specified.")
@@ -88,7 +94,7 @@ class MatmlReader:
             raise RuntimeError(f"Cannot initialize MatmlReader {file_path}. File does not exist!")
         self.parse_from_file()
 
-    def _parse_text(self, matml_content: str) -> dict[str, Union[str, dict]]:
+    def _parse_text(self, matml_content: str) -> dict[str, str | dict]:
         """Read MatML (engineering data XML) data from a string.
 
         Returns the material information and the workbench transfer identities (if present).
@@ -101,6 +107,11 @@ class MatmlReader:
         Returns
         -------
         dict[str, Union[str, dict]]
+
+        Raises
+        ------
+        RuntimeError
+            If the Materials, MATML or Metadata node is missing from the content.
         """
         root = fromstring(matml_content)
         materials_node = root.find(matml_strings.MATERIALS_ELEMENT_KEY)
@@ -133,20 +144,13 @@ class MatmlReader:
     def parse_from_file(self) -> None:
         """Read MatML (engineering data XML) data from a file.
 
-        Returns the material information and the workbench transfer identities (if present).
-
-        Parameters
-        ----------
-        file_path: Union[str, Path]
-            Path to MatML file on disk
-
-        Returns
-        -------
-        dict[str, Union[str, dict]]
+        The material information and the workbench transfer identities (if present) are
+        stored on the parser and are available through the ``materials`` and
+        ``transfer_ids`` properties.
         """
         file_path = self._matml_file_path
 
-        with open(file_path, "r", encoding="utf8") as fp:
+        with open(file_path, encoding="utf8") as fp:
             file_content = fp.read()
 
         parsed_data = self._parse_text(file_content)
@@ -154,7 +158,7 @@ class MatmlReader:
         self._transfer_ids = {k: v["transfer_id"] for k, v in parsed_data.items()}
 
     @property
-    def materials(self) -> Optional[dict]:
+    def materials(self) -> dict | None:
         """Return the parsed material data from the MatML file.
 
         Property will be None unless the parser has successfully parsed a MatML file.
@@ -172,11 +176,12 @@ class MatmlReader:
             "materials will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
         return self._materials
 
     @property
-    def transfer_ids(self) -> Optional[dict[str, str]]:
+    def transfer_ids(self) -> dict[str, str] | None:
         """Return the parsed Workbench Transfer IDs from the MatML file.
 
         Property will be None unless the parser has successfully parsed a MatML file.
@@ -194,6 +199,7 @@ class MatmlReader:
             "transfer_ids will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
         return self._transfer_ids
 
@@ -210,6 +216,7 @@ class MatmlReader:
             "matml_file_path will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
         return self._matml_file_path
 
@@ -220,11 +227,22 @@ class MatmlReader:
           `get_material` will be removed in version 0.3.0, instead use the static methods
           `parse_from_file` and `parse_from_text` to parse the MatML file and
           obtain the parsed material dictionary and the Workbench transfer ID.
+
+        Returns
+        -------
+        dict
+            The parsed material dictionary.
+
+        Raises
+        ------
+        RuntimeError
+            If the material does not exist.
         """
         warnings.warn(
             "get_material will be removed in version 0.3.0, instead use the static methods "
             "`parse_from_file` and `parse_from_text` to parse the MatML file.",
             DeprecationWarning,
+            stacklevel=2,
         )
 
         if name not in self._materials.keys():
@@ -245,6 +263,7 @@ class MatmlReader:
             The material model to map the properties to.
         property_set : dict
             The property set containing the MatML properties.
+
         Returns
         -------
         dict
@@ -268,7 +287,7 @@ class MatmlReader:
                         if self._unit_system is not None:
                             q = q.convert(self._unit_system, preferred_units=self._preferred_units)
                         quantities.append(q)
-        return dict(zip(attributes, quantities))
+        return dict(zip(attributes, quantities, strict=False))
 
     def is_supported(self, material_model: MaterialModel) -> bool:
         """
@@ -330,13 +349,13 @@ class MatmlReader:
                                 )
                                 independent_parameters.append(independent_param)
                         if len(independent_parameters) > 0:
-                            setattr(cls, "independent_parameters", independent_parameters)
+                            cls.independent_parameters = independent_parameters
                         if matml_strings.OPTIONS_VARIABLE_KEY in property_set.parameters.keys():
                             variable_options = property_set.parameters[
                                 matml_strings.OPTIONS_VARIABLE_KEY
                             ].qualifiers
                             interpolation_options = fill_interpolation_options(variable_options)
-                            setattr(cls, "interpolation_options", interpolation_options)
+                            cls.interpolation_options = interpolation_options
 
                         models.append(cls)
                 if not supported:

@@ -20,10 +20,11 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from functools import singledispatchmethod
+"""Writer that converts materials into LS-DYNA material keywords."""
 
 # Build writing registry
-from typing import Sequence
+from collections.abc import Sequence
+from functools import singledispatchmethod
 
 import numpy as np
 
@@ -45,8 +46,15 @@ _MATERIAL_CARD_MAP = None
 
 
 def _get_material_card_map():
-    """Return the LS-DYNA material card registry, loading dyna-core on first use."""
-    global _MATERIAL_CARD_MAP
+    """
+    Return the LS-DYNA material card registry, loading dyna-core on first use.
+
+    Returns
+    -------
+    dict
+        Mapping of normalized model class keys to LS-DYNA keyword card classes.
+    """
+    global _MATERIAL_CARD_MAP  # noqa: PLW0603
     if _MATERIAL_CARD_MAP is None:
         from ansys.dyna.core import keywords as kwd
 
@@ -74,7 +82,14 @@ class LsDynaWriter(BaseVisitor):
 
     @singledispatchmethod
     def visit(self, material_model: MaterialModel, *, material_name: str) -> None:
-        """Dispatch LS-DYNA parameter collection by model type."""
+        """
+        Dispatch LS-DYNA parameter collection by model type.
+
+        Raises
+        ------
+        UnsupportedMaterialModelError
+            If no visit handler exists for the model type.
+        """
         raise UnsupportedMaterialModelError(
             f"{type(self).__name__} has no visit handler for {material_model.__class__.__name__}"
         )
@@ -87,7 +102,14 @@ class LsDynaWriter(BaseVisitor):
         self._material_models_per_material[material_name].append(material_model.__class__)
 
     def _to_material_models(self) -> list[_DynaKeywordBase]:
-        """Bring to material models."""
+        """
+        Bring to material models.
+
+        Returns
+        -------
+        list[_DynaKeywordBase]
+            Instantiated LS-DYNA keyword cards, one per material with a matching card type.
+        """
         material_card_map = _get_material_card_map()
         instantiated_materials = []
         for material_name, models in self._material_models_per_material.items():

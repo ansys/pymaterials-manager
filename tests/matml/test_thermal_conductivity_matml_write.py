@@ -72,10 +72,10 @@ def test_write_thermal_conductivity_isotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(THERMAL_CONDUCTIVITY_ISOTROPIC, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ISOTROPIC) as file:
         data = file.read()
         assert data == material_string
-    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_METADATA, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -103,9 +103,9 @@ def test_write_thermal_conductivity_orthotropic():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC) as file:
         data = file.read()
         assert data == material_string
-    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_METADATA, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string

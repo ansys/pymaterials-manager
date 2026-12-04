@@ -82,7 +82,7 @@ def test_coefficient_of_thermal_expansion_coefficient_isotropic_secant_constant(
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_CONSTANT, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -101,7 +101,7 @@ def test_coefficient_of_thermal_expansion_coefficient_isotropic_secant_ref_tempe
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_CONSTANT_REF_TEMP, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_CONSTANT_REF_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -126,7 +126,7 @@ def test_coefficient_of_thermal_expansion_coefficient_isotropic_secant_variable(
     )
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_VARIABLE, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_VARIABLE) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -226,7 +226,7 @@ def test_coefficient_of_thermal_expansion_coefficient_isotropic_secant_variable_
     )
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_VARIABLE_A11_A22, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ISOTROPIC_VARIABLE_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -247,7 +247,7 @@ def test_coefficient_of_thermal_expansion_coefficient_orthotropic_secant_constan
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_CONSTANT, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -268,7 +268,7 @@ def test_coefficient_of_thermal_expansion_coefficient_orthotropic_secant_constan
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_CONSTANT_REF_TEMP, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_CONSTANT_REF_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -297,7 +297,7 @@ def test_coefficient_of_thermal_expansion_coefficient_orthotropic_secant_variabl
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_VARIABLE, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_VARIABLE) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -444,6 +444,6 @@ def test_coefficient_of_thermal_expansion_coefficient_orthotropic_secant_variabl
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_VARIABLE_A11_A22, "r") as file:
+    with open(COEFFICIENT_OF_THERMAL_EXPANSION_SECANT_ORTHOTROPIC_VARIABLE_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]

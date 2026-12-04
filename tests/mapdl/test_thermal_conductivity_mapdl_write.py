@@ -69,7 +69,7 @@ def test_thermal_conductivity_isotropic_constant():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_CONSTANT, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -87,7 +87,7 @@ def test_thermal_conductivity_isotropic_constant_temperature():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
 
-    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_CONSTANT_REFERENCE_TEMPERATURE, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_CONSTANT_REFERENCE_TEMPERATURE) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -113,7 +113,7 @@ def test_thermal_conductivity_isotropic_variable():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
 
-    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_VARIABLE_TEMP, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ISOTROPIC_VARIABLE_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -134,7 +134,7 @@ def test_thermal_conductivity_orthotropic_constant():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_CONSTANT, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -161,7 +161,7 @@ def test_thermal_conductivity_orthotropic_constant_reference_temperature():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
-    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_CONSTANT_REFERENCE_TEMPERATURE, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_CONSTANT_REFERENCE_TEMPERATURE) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -189,7 +189,7 @@ def test_thermal_conductivity_orthotropic_variable_temperature():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
 
-    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_VARIABLE_TEMP, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_VARIABLE_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -297,6 +297,6 @@ def test_thermal_conductivity_orthotropic_variable_a11_a22():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_VARIABLE_A11_A22, "r") as file:
+    with open(THERMAL_CONDUCTIVITY_ORTHOTROPIC_VARIABLE_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]

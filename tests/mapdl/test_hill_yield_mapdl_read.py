@@ -43,7 +43,7 @@ def mapdl():
 
 
 def test_variable_a11_a22_hill_yield_mapdl_read(mapdl):
-    with open(HILL_VARIABLE_A11_A22, "r") as file:
+    with open(HILL_VARIABLE_A11_A22) as file:
         data = file.read()
     mapdl.prep7()
     mapdl.input_strings(data)

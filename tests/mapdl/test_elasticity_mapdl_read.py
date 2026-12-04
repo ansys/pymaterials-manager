@@ -57,7 +57,7 @@ def mapdl():
 
 
 def test_constant_isotropic_elasticity_mapdl_read(mapdl):
-    with open(ELASTICITY_ISOTROPIC_CONSTANT, "r") as file:
+    with open(ELASTICITY_ISOTROPIC_CONSTANT) as file:
         data = file.read()
     mapdl.prep7()
     mapdl.input_strings(data)
@@ -72,7 +72,7 @@ def test_constant_isotropic_elasticity_mapdl_read(mapdl):
 
 
 def test_constant_orthotropic_elasticity_mapdl_read(mapdl):
-    with open(ELASTICITY_ORTHOTROPIC_CONSTANT, "r") as file:
+    with open(ELASTICITY_ORTHOTROPIC_CONSTANT) as file:
         data = file.read()
     mapdl.prep7()
     mapdl.input_strings(data)
@@ -94,7 +94,7 @@ def test_constant_orthotropic_elasticity_mapdl_read(mapdl):
 
 
 def test_variable_temp_isotropic_elasticity_mapdl_read(mapdl):
-    with open(ELASTICITY_ISOTROPIC_VARIABLE, "r") as file:
+    with open(ELASTICITY_ISOTROPIC_VARIABLE) as file:
         data = file.read()
     mapdl.prep7()
     mapdl.input_strings(data)
@@ -110,7 +110,7 @@ def test_variable_temp_isotropic_elasticity_mapdl_read(mapdl):
 
 
 def test_variable_temp_orthotropic_elasticity_mapdl_read(mapdl):
-    with open(ELASTICITY_ORTHOTROPIC_VARIABLE, "r") as file:
+    with open(ELASTICITY_ORTHOTROPIC_VARIABLE) as file:
         data = file.read()
     mapdl.prep7()
     mapdl.input_strings(data)
@@ -133,7 +133,7 @@ def test_variable_temp_orthotropic_elasticity_mapdl_read(mapdl):
 
 
 def test_variable_a11_a22_orthotropic_elasticity_mapdl_read(mapdl):
-    with open(ELASTICITY_ORTHOTROPIC_VARIABLE_A11_A22, "r") as file:
+    with open(ELASTICITY_ORTHOTROPIC_VARIABLE_A11_A22) as file:
         data = file.read()
     mapdl.prep7()
     mapdl.input_strings(data)

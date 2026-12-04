@@ -69,15 +69,18 @@ This way, it's not possible for you to push code that fails the style checks::
 
     $ pre-commit install
     $ git commit -am "added my cool feature"
-    black....................................................................Passed
-    isort....................................................................Passed
-    flake8...................................................................Passed
+    ruff check...............................................................Passed
+    ruff format..............................................................Passed
     codespell................................................................Passed
     check for merge conflicts................................................Passed
     debug statements (python)................................................Passed
     fix requirements.txt.....................................................Passed
     Validate GitHub Workflows................................................Passed
     pydocstyle...............................................................Passed
+
+Type checking is done with `ty <https://docs.astral.sh/ty/>`_ and runs in CI. To run it locally::
+
+    uv run ty check --exit-zero-on-warning
 
 
 .. LINKS AND REFERENCES

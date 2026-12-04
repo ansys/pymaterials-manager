@@ -66,7 +66,26 @@ MATML_TO_GIL_ALGORITHM_MAPPING = {
 def validate_and_initialize_model_qualifiers(
     values: dict, expected_values: dict
 ) -> list[ModelQualifier]:
-    """Validate and initialize model qualifiers based on expected values."""
+    """Validate and initialize model qualifiers based on expected values.
+
+    Parameters
+    ----------
+    values : dict
+        Model values, optionally containing a ``model_qualifiers`` entry.
+    expected_values : dict
+        Expected qualifiers, mapping each name to its default value, qualifier type and,
+        for range qualifiers, the allowed values.
+
+    Returns
+    -------
+    list[ModelQualifier]
+        The validated qualifiers, with any missing qualifiers added with default values.
+
+    Raises
+    ------
+    ValueError
+        If a qualifier value is not allowed or its qualifier type is unknown.
+    """
     if "model_qualifiers" in values:
         inputed_qualifiers = values["model_qualifiers"]
     else:
@@ -89,15 +108,11 @@ def validate_and_initialize_model_qualifiers(
         if key in qualifier_dict.keys():
             if value[1] == QualifierType.STRICT:
                 if not qualifier_dict[key] == value[0]:
-                    raise ValueError(
-                        f"{key} must be {value[0]}, "  # noqa: E501
-                        f"but got {qualifier_dict[key]}."
-                    )
+                    raise ValueError(f"{key} must be {value[0]}, but got {qualifier_dict[key]}.")
             elif value[1] == QualifierType.RANGE:
                 if not qualifier_dict[key] in value[2]:
                     raise ValueError(
-                        f"{key} must be one of {value[2]}, "  # noqa: E501
-                        f"but got {qualifier_dict[key]}."
+                        f"{key} must be one of {value[2]}, but got {qualifier_dict[key]}."
                     )
             elif value[1] == QualifierType.FREE:
                 pass
@@ -110,7 +125,18 @@ def validate_and_initialize_model_qualifiers(
 
 
 def is_variable(value):
-    """Check if variable."""
+    """Check if variable.
+
+    Parameters
+    ----------
+    value : float | int | numpy.ndarray
+        Value to check.
+
+    Returns
+    -------
+    bool
+        ``False`` if the value is a scalar or an empty array, ``True`` otherwise.
+    """
     if isinstance(value, (float, int)):
         return False
     if isinstance(value, np.ndarray):
@@ -124,7 +150,23 @@ def validate_parameters(
     dependent_quantity: float | int | np.ndarray,
     independent_parameters: list[IndependentParameter] | None,
 ) -> None:
-    """Validate the parameters."""
+    """Validate the parameters.
+
+    Parameters
+    ----------
+    dependent_name : str
+        Name of the dependent quantity.
+    dependent_quantity : float | int | numpy.ndarray
+        Values of the dependent quantity.
+    independent_parameters : list[IndependentParameter] | None
+        Independent parameters the dependent quantity varies with.
+
+    Raises
+    ------
+    Exception
+        If the dependent quantity has no values, or if it is variable and the independent
+        parameters are missing or do not match its number of values.
+    """
     if is_variable(dependent_quantity):
         if len(dependent_quantity) == 0:
             raise Exception(f"{dependent_name} has no values.")

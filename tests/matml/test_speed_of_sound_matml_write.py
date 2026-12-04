@@ -58,10 +58,10 @@ def test_write_constant_speed_of_sound():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(SPEED_OF_SOUND, "r", encoding="utf8") as file:
+    with open(SPEED_OF_SOUND, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(SPEED_OF_SOUND_METADATA, "r") as file:
+    with open(SPEED_OF_SOUND_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -90,9 +90,9 @@ def test_write_variable_speed_of_sound():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(SPEED_OF_SOUND_VARIABLE, "r", encoding="utf8") as file:
+    with open(SPEED_OF_SOUND_VARIABLE, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(SPEED_OF_SOUND_METADATA, "r") as file:
+    with open(SPEED_OF_SOUND_METADATA) as file:
         data = file.read()
         assert data == metadata_string
