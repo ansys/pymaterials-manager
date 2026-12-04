@@ -20,9 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import pytest
-
 from ansys.units import Quantity
+import pytest
 
 from ansys.materials.manager.integrations import LsDynaWriter
 from ansys.materials.manager.models import (
@@ -72,9 +71,21 @@ def test_temperature_dependent_orthotropic_elasticity_uses_mat_023():
     assert table["ti"].tolist() == TEMPERATURES
     assert table["eai"].tolist() == pytest.approx([1000.0, 900.0, 800.0])
     assert table["gcai"].tolist() == pytest.approx([300.0, 270.0, 240.0])
-    assert table["prabi"].tolist() == [0.1] * 3
-    assert table["prcbi"].tolist() == [0.2] * 3
-    assert table["prcai"].tolist() == [0.3] * 3
+    # Minor Poisson's ratios: nu_ba = nu_ab * E_b / E_a.
+    assert table["prbai"].tolist() == pytest.approx([0.1 * 2.0] * 3)
+    assert table["prcbi"].tolist() == pytest.approx([0.2 * 3.0 / 2.0] * 3)
+    assert table["prcai"].tolist() == pytest.approx([0.3 * 3.0] * 3)
+
+
+def test_temperature_dependent_minor_poissons_ratios_follow_the_moduli():
+    elasticity = _orthotropic(True)
+    elasticity.youngs_modulus_y = Quantity([2000.0, 1000.0, 500.0], "Pa")
+
+    (mat,) = _write(elasticity)
+
+    table = mat.temperature_points
+    assert table["prbai"].tolist() == pytest.approx([0.1 * 2.0, 0.1 * 1.0 / 0.9, 0.1 * 0.5 / 0.8])
+    assert table["prcbi"].tolist() == pytest.approx([0.2 * 3.0 / 2.0, 0.2 * 2.7, 0.2 * 4.8])
 
 
 def test_orthotropic_thermal_expansion_is_merged_on_the_temperature_grid():
@@ -108,7 +119,8 @@ def test_constant_thermal_properties_use_thermal_isotropic():
 
     (mat,) = _write(conductivity, heat)
 
-    assert mat.keyword == "MAT" and mat.subkeyword == "THERMAL_ISOTROPIC"
+    assert mat.keyword == "MAT"
+    assert mat.subkeyword == "THERMAL_ISOTROPIC"
     assert (mat.tmid, mat.tc, mat.hc) == (5, 45.0, 480.0)
 
 

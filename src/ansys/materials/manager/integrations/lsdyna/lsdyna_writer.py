@@ -25,6 +25,8 @@
 from functools import singledispatchmethod
 import warnings
 
+import numpy as np
+
 from ...models import (
     CoefficientofThermalExpansionOrthotropic,
     Density,
@@ -41,12 +43,14 @@ from .._common import get_model_attributes
 from ..base_visitor import BaseVisitor
 from ..material_model_writer_visitor import UnsupportedMaterialModelError
 from ._ls_dyna_builders import (
+    ORTHOTROPIC_MINOR_POISSONS_RATIOS,
     CurveRegistry,
     build_elastic_viscoplastic_thermal,
     build_piecewise_linear_plasticity,
     build_temperature_dependent_orthotropic,
     build_thermal_keywords,
     constant,
+    minor_poissons_ratio,
     needs_elastic_viscoplastic_thermal,
     temperatures,
 )
@@ -100,7 +104,8 @@ class LsDynaWriter(BaseVisitor):
     keywords. Their ids are shared with the load curves of the model, so ``first_curve_id``
     can be used to avoid clashes. Temperature is the only independent parameter supported,
     besides the plastic strain of the hardening. Values are written as given, without unit
-    conversion.
+    conversion. The major Poisson's ratios of orthotropic elasticity (xy, yz, xz) are converted
+    to the minor ones expected by LS-DYNA (PRBA, PRCB, PRCA), e.g. PRBA = nu_xy * E_y / E_x.
 
     Parameters
     ----------
@@ -168,8 +173,20 @@ class LsDynaWriter(BaseVisitor):
                 continue
             info = MATERIAL_MODEL_MAP[cls]
             for label, attribute in zip(info.labels, info.attributes, strict=True):
+                if label in ORTHOTROPIC_MINOR_POISSONS_RATIOS:
+                    continue
                 if label in cls_attributes and getattr(models[cls], attribute) is not None:
                     setattr(card, label, constant(models[cls], attribute))
+        if elasticity_cls is ElasticityOrthotropic:
+            for label in ORTHOTROPIC_MINOR_POISSONS_RATIOS:
+                values = minor_poissons_ratio(models[elasticity_cls], label)
+                if values is not None:
+                    if not np.all(values == values[0]):
+                        raise ValueError(
+                            f"LS-DYNA cannot represent a varying '{label}' for "
+                            f"'{elasticity_cls.__name__}'."
+                        )
+                    setattr(card, label, float(values[0]))
         return card, {Density, elasticity_cls}
 
     def _structural_keyword(self, mid: int, models: dict):

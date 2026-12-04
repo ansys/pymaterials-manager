@@ -155,6 +155,46 @@ def _property(model: MaterialModel, attribute: str, grid: np.ndarray | None):
     return None, values
 
 
+# LS-DYNA orthotropic cards take the minor Poisson's ratios PRBA, PRCB and PRCA, while the
+# material models store the major ones (xy, yz, xz, Ansys convention). Each entry maps the
+# LS-DYNA field to the major Poisson's ratio and the Young's moduli of the reciprocal relation
+# nu_ba = nu_ab * E_b / E_a.
+ORTHOTROPIC_MINOR_POISSONS_RATIOS = {
+    "prba": ("poissons_ratio_xy", "youngs_modulus_y", "youngs_modulus_x"),
+    "prcb": ("poissons_ratio_yz", "youngs_modulus_z", "youngs_modulus_y"),
+    "prca": ("poissons_ratio_xz", "youngs_modulus_z", "youngs_modulus_x"),
+}
+
+
+def minor_poissons_ratio(model: MaterialModel, field: str) -> np.ndarray | None:
+    """
+    Return the LS-DYNA minor Poisson's ratio ``field`` of an orthotropic elasticity model.
+
+    Returns
+    -------
+    np.ndarray | None
+        Minor Poisson's ratio per data point of the model, or ``None`` if the major
+        Poisson's ratio is not set.
+
+    Raises
+    ------
+    ValueError
+        If a Young's modulus needed by the conversion is not set.
+    """
+    major, numerator, denominator = ORTHOTROPIC_MINOR_POISSONS_RATIOS[field]
+    nu = _values(getattr(model, major))
+    if nu is None:
+        return None
+    e_numerator = _values(getattr(model, numerator))
+    e_denominator = _values(getattr(model, denominator))
+    if e_numerator is None or e_denominator is None:
+        raise ValueError(
+            f"Converting '{major}' to the LS-DYNA minor Poisson's ratio '{field}' needs "
+            f"'{numerator}' and '{denominator}'."
+        )
+    return nu * e_numerator / e_denominator
+
+
 def _set_property(card, model, attribute, constant_field, curve_field, curves, negate=False):
     """Set a card field either to a constant or to the id of a temperature curve."""
     grid = temperatures(model)
@@ -327,9 +367,7 @@ def needs_elastic_viscoplastic_thermal(models: dict) -> bool:
     return any(np.unique(_values(parameter.values)).size > 1 for parameter in hardening_temperature)
 
 
-def build_temperature_dependent_orthotropic(
-    mid: int, models: dict
-) -> tuple[_DynaKeywordBase, set]:
+def build_temperature_dependent_orthotropic(mid: int, models: dict) -> tuple[_DynaKeywordBase, set]:
     """Build ``*MAT_023``: orthotropic elasticity and expansion over temperature."""
     import pandas as pd
 
@@ -348,9 +386,6 @@ def build_temperature_dependent_orthotropic(
                 "eai": "youngs_modulus_x",
                 "ebi": "youngs_modulus_y",
                 "eci": "youngs_modulus_z",
-                "prabi": "poissons_ratio_xy",
-                "prcbi": "poissons_ratio_yz",
-                "prcai": "poissons_ratio_xz",
                 "gabi": "shear_modulus_xy",
                 "gbci": "shear_modulus_yz",
                 "gcai": "shear_modulus_xz",
@@ -372,16 +407,29 @@ def build_temperature_dependent_orthotropic(
     grids = [temperatures(model) for model, _ in sources]
     common = np.unique(np.concatenate([grid for grid in grids if grid is not None] or [[0.0]]))
     table = {"ti": common}
+
+    def _on_common_grid(model, attribute, values, grid):
+        if grid is None:
+            if not np.all(values == values[0]):
+                raise ValueError(
+                    f"LS-DYNA cannot represent a varying '{attribute}' for "
+                    f"'{model.__class__.__name__}'."
+                )
+            return np.full(common.shape, float(values[0]))
+        order = np.argsort(grid)
+        return np.interp(common, grid[order], values[order])
+
     for (model, columns), grid in zip(sources, grids):
         for column, attribute in columns.items():
             values = _values(getattr(model, attribute))
-            if values is None:
-                continue
-            if grid is None:
-                table[column] = np.full(common.shape, constant(model, attribute))
-            else:
-                order = np.argsort(grid)
-                table[column] = np.interp(common, grid[order], values[order])
+            if values is not None:
+                table[column] = _on_common_grid(model, attribute, values, grid)
+
+    elasticity_grid = grids[0]
+    for field in ORTHOTROPIC_MINOR_POISSONS_RATIOS:
+        values = minor_poissons_ratio(elasticity, field)
+        if values is not None:
+            table[f"{field}i"] = _on_common_grid(elasticity, field, values, elasticity_grid)
 
     card = _kwd().Mat023(mid=mid)
     if Density in models:
