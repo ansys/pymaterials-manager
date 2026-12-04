@@ -84,10 +84,10 @@ def test_write_constant_hill_yield_no_creep():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(HILL_YIELD, "r") as file:
+    with open(HILL_YIELD) as file:
         data = file.read()
         assert data == material_string
-    with open(HILL_YIELD_METADATA, "r") as file:
+    with open(HILL_YIELD_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -125,10 +125,10 @@ def test_write_variable_hill_yield_no_creep():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(HILL_YIELD_VARIABLE, "r") as file:
+    with open(HILL_YIELD_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(HILL_YIELD_METADATA, "r") as file:
+    with open(HILL_YIELD_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -178,10 +178,10 @@ def test_write_constant_hill_yield_creep():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(HILL_YIELD_CREEP, "r") as file:
+    with open(HILL_YIELD_CREEP) as file:
         data = file.read()
         assert data == material_string
-    with open(HILL_YIELD_CREEP_METADATA, "r") as file:
+    with open(HILL_YIELD_CREEP_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -209,10 +209,10 @@ def test_write_kinematic_hardening():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(KINEMATIC_HARDENING, "r") as file:
+    with open(KINEMATIC_HARDENING) as file:
         data = file.read()
         assert data == material_string
-    with open(KINEMATIC_HARDENING_METADATA, "r", encoding="utf-8") as file:
+    with open(KINEMATIC_HARDENING_METADATA, encoding="utf-8") as file:
         data = file.read()
         assert data == metadata_string
 
@@ -247,9 +247,9 @@ def test_write_strain_hardening():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(STRAIN_HARDENING, "r") as file:
+    with open(STRAIN_HARDENING) as file:
         data = file.read()
         assert data == material_string
-    with open(STRAIN_HARDENING_METADATA, "r") as file:
+    with open(STRAIN_HARDENING_METADATA) as file:
         data = file.read()
         assert data == metadata_string

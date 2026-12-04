@@ -56,10 +56,10 @@ def test_write_material_with_constant_density():
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
     print(metadata_string)
-    with open(DENSITY, "r") as file:
+    with open(DENSITY) as file:
         data = file.read()
         assert data == material_string
-    with open(DENSITY_METADATA, "r") as file:
+    with open(DENSITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -84,9 +84,9 @@ def test_write_model_with_variable_density():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(DENSITY_VARIABLE, "r") as file:
+    with open(DENSITY_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(DENSITY_METADATA, "r") as file:
+    with open(DENSITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string

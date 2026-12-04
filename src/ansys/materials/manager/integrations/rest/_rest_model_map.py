@@ -140,7 +140,14 @@ def _tabular_reader(
     """
 
     def _rename(tabular_quantity: TabularQuantity | None) -> TabularQuantity | None:
-        """Rename matching independent parameters in the tabular quantity."""
+        """
+        Rename matching independent parameters in the tabular quantity.
+
+        Returns
+        -------
+        TabularQuantity | None
+            The quantity with renamed independent parameters, or ``None`` if none was given.
+        """
         if tabular_quantity is None or independent_parameter_map is None:
             return tabular_quantity
         renamed_ips = [

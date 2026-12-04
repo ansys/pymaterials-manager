@@ -20,7 +20,6 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from typing import Union
 
 from ansys.units import Quantity
 from pydantic import BaseModel, Field
@@ -35,14 +34,14 @@ class IndependentParameter(BaseModel):
     values: Quantity | None = Field(
         default=None, title="Values", description="The values of the independent parameter."
     )
-    default_value: Union[str | float | None] = Field(
+    default_value: str | float | None = Field(
         default=None,
         title="Default Value",
         description="The default value of the independent parameter.",
     )
-    upper_limit: Union[str | float | None] = Field(
+    upper_limit: str | float | None = Field(
         default=None, title="Upper Limit", description="Upper limit of the independent parameter."
     )
-    lower_limit: Union[str | float | None] = Field(
+    lower_limit: str | float | None = Field(
         default=None, title="Lower Limit", description="Lower limit of the independent parameter."
     )

@@ -67,10 +67,10 @@ def test_write_constant_usermat():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(USER_MAT, "r", encoding="utf8") as file:
+    with open(USER_MAT, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(USER_MAT_METADATA, "r", encoding="utf8") as file:
+    with open(USER_MAT_METADATA, encoding="utf8") as file:
         data = file.read()
         assert data == metadata_string
 
@@ -106,10 +106,10 @@ def test_write_variable_usermat():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(USER_MAT_VARIABLE, "r") as file:
+    with open(USER_MAT_VARIABLE) as file:
         data = file.read()
         assert data == material_string
 
-    with open(USER_MAT_VARIABLE_METADATA, "r", encoding="utf8") as file:
+    with open(USER_MAT_VARIABLE_METADATA, encoding="utf8") as file:
         data = file.read()
         assert data == metadata_string

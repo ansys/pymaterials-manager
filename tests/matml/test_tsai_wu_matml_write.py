@@ -57,10 +57,10 @@ def test_write_constant_tsai_wu():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(TSAI_WU, "r") as file:
+    with open(TSAI_WU) as file:
         data = file.read()
         assert data == material_string
-    with open(TSAI_WU_METADATA, "r") as file:
+    with open(TSAI_WU_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -88,9 +88,9 @@ def test_write_variable_tsai_wu():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(TSAI_WU_VARIABLE, "r") as file:
+    with open(TSAI_WU_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(TSAI_WU_METADATA, "r") as file:
+    with open(TSAI_WU_METADATA) as file:
         data = file.read()
         assert data == metadata_string

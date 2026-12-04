@@ -79,7 +79,7 @@ def test_elasticity_isotropic_constant():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(ELASTICITY_ISOTROPIC_CONSTANT, "r") as file:
+    with open(ELASTICITY_ISOTROPIC_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -97,7 +97,7 @@ def test_elasticity_isotropic_constant_temperature():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
-    with open(ELASTICITY_ISOTROPIC_CONSTANT_REFERENCE_TEMPERATURE, "r") as file:
+    with open(ELASTICITY_ISOTROPIC_CONSTANT_REFERENCE_TEMPERATURE) as file:
         data = file.read()
     assert data == material_strings[0]
 
@@ -122,7 +122,7 @@ def test_elasticity_isotropic_variable():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(ELASTICITY_ISOTROPIC_VARIABLE_TEMP, "r") as file:
+    with open(ELASTICITY_ISOTROPIC_VARIABLE_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -147,7 +147,7 @@ def test_elasticity_isotropic_variable_reference_temperature():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[35.0])
-    with open(ELASTICITY_ISOTROPIC_VARIABLE_TEMP_REFERENCE_TEMP, "r") as file:
+    with open(ELASTICITY_ISOTROPIC_VARIABLE_TEMP_REFERENCE_TEMP) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -174,7 +174,7 @@ def test_elasticity_orthotropic_constant():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(ELASTICITY_ORTHOTROPIC_CONSTANT, "r") as file:
+    with open(ELASTICITY_ORTHOTROPIC_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -206,7 +206,7 @@ def test_elasticity_orthotropic_variable_temp():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(ELASTICITY_ORTHOTROPIC_VARIABLE, "r") as file:
+    with open(ELASTICITY_ORTHOTROPIC_VARIABLE) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -427,7 +427,7 @@ def test_elasticity_orthotropic_variable_temp_a11_a22():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write(reference_temperatures=[22.0])
-    with open(ELASTICITY_ORTHOTROPIC_VARIABLE_TEMP_A11_A22, "r") as file:
+    with open(ELASTICITY_ORTHOTROPIC_VARIABLE_TEMP_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -476,7 +476,7 @@ def test_elasticity_orthotropic_variable_a11_a22():
 
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
-    with open(ELASTICITY_ORTHOTROPIC_VARIABLE_A11_A22, "r") as file:
+    with open(ELASTICITY_ORTHOTROPIC_VARIABLE_A11_A22) as file:
         data = file.read()
         assert data == material_strings[0]
 
@@ -514,7 +514,7 @@ def test_elasticity_anisotropic_constant():
     mapdl_writer = MapdlWriter(materials=[material])
     material_strings = mapdl_writer.write()
 
-    with open(ELASTICITY_ANISOTROPIC_CONSTANT, "r") as file:
+    with open(ELASTICITY_ANISOTROPIC_CONSTANT) as file:
         data = file.read()
         assert data == material_strings[0]
 
