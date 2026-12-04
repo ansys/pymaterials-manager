@@ -20,9 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import pytest
-
 from ansys.units import Quantity
+import pytest
 
 from ansys.materials.manager.integrations import LsDynaWriter
 from ansys.materials.manager.models import (
@@ -103,7 +102,8 @@ def test_multilinear_hardening_constant_uses_piecewise_linear_plasticity():
 
     mat, curve = _write(density, _elasticity(), _hardening())
 
-    assert mat.keyword == "MAT" and mat.subkeyword == "024"
+    assert mat.keyword == "MAT"
+    assert mat.subkeyword == "024"
     assert (mat.mid, mat.ro, mat.e, mat.pr, mat.sigy) == (7, 7.85e-9, 210000.0, 0.3, 250.0)
     assert mat.lcss == curve.lcid == 1
     assert curve.curves["a1"].tolist() == PLASTIC_STRAIN
@@ -228,9 +228,7 @@ def test_unsupported_independent_parameter_raises():
 
 
 def test_temperature_dependent_anisotropic_elasticity_is_not_supported():
-    names = [
-        f"c_{i}{j}" for i in range(1, 7) for j in range(i, 7)
-    ]
+    names = [f"c_{i}{j}" for i in range(1, 7) for j in range(i, 7)]
     anisotropic = ElasticityAnisotropic(
         independent_parameters=[_temperature([20.0, 100.0])],
         **{name: Quantity([1.0, 2.0], "Pa") for name in names},

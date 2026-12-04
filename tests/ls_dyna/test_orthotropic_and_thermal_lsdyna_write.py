@@ -101,7 +101,9 @@ def test_orthotropic_thermal_expansion_is_merged_on_the_temperature_grid():
     table = mat.temperature_points
     assert table["ti"].tolist() == TEMPERATURES
     assert table["aai"].tolist() == pytest.approx([1e-5, 1.0e-5 + 2e-5 * 80 / 180, 3e-5])
-    assert table["aci"].tolist() == pytest.approx([3e-5, 3e-5 + 2e-5 * 80 / 180, 5e-5])
+    assert table["aci"].tolist() == pytest.approx(  # codespell:ignore aci
+        [3e-5, 3e-5 + 2e-5 * 80 / 180, 5e-5]
+    )
 
 
 def test_constant_orthotropic_elasticity_keeps_mat_002():
