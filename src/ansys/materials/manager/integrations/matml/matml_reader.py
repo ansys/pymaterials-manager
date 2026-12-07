@@ -22,6 +22,7 @@
 
 """Provides the ``matml_parser`` module."""
 
+import logging
 import os
 from pydoc import locate
 import uuid
@@ -29,6 +30,7 @@ import warnings
 
 from ansys.units import PreferredUnits, Quantity, UnitSystem
 from defusedxml.ElementTree import fromstring
+from pydantic import ValidationError
 
 from ... import models as _models_package
 from ...models import Material, MaterialModel
@@ -46,6 +48,8 @@ from ._matml_parser import (
 
 _PATH_TYPE = str | os.PathLike
 MODEL_NAMESPACE = f"{_models_package.__name__}."
+
+_logger = logging.getLogger(__name__)
 
 
 class MatmlReader:
@@ -332,7 +336,14 @@ class MatmlReader:
                 class_located = locate(cls_target)
                 supported = False
                 if class_located:
-                    cls = class_located(model_qualifiers=qualifiers)
+                    try:
+                        cls = class_located(model_qualifiers=qualifiers)
+                    except ValidationError as err:
+                        _logger.warning(
+                            f"Skipping unsupported material model '{propset_name}' "
+                            f"for material '{mat_id}': {err}"
+                        )
+                        continue
                     if self.is_supported(cls):
                         supported = True
                         attributes_map = self.map_to_material_attributes(cls, property_set)
@@ -360,7 +371,9 @@ class MatmlReader:
 
                         models.append(cls)
                 if not supported:
-                    print(f"Could not find a material model for: {cls_target.split('.')[-1]}")
+                    _logger.warning(
+                        f"Could not find a material model for: {cls_target.split('.')[-1]}"
+                    )
             matml_material = Material(name=mat_id, material_id=global_material_index, models=models)
             if mat_id in self._transfer_ids:
                 matml_material.guid = self._transfer_ids[mat_id]
