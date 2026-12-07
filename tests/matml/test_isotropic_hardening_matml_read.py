@@ -387,3 +387,20 @@ def test_read_variable_multilinear_isotropic_hardening_material():
         45,
     ]
     assert isotropic_hardening.independent_parameters[1].values.unit == "C"
+
+
+def test_read_unsupported_isotropic_hardening_definition_logs_warning(tmp_path, caplog):
+    content = MULTILINEAR_XML_FILE_PATH.read_text(encoding="utf8")
+    bilinear_path = tmp_path / "bilinear.xml"
+    bilinear_path.write_text(
+        content.replace(
+            '<Qualifier name="Definition">Multilinear</Qualifier>',
+            '<Qualifier name="Definition">Bilinear</Qualifier>',
+        ),
+        encoding="utf8",
+    )
+    with caplog.at_level("WARNING"):
+        materials = MatmlReader(bilinear_path).convert_matml_materials()
+    for material in materials.values():
+        assert not any(model.name == "Isotropic Hardening" for model in material.models)
+    assert "Definition must be Multilinear, but got Bilinear" in caplog.text
