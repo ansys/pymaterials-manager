@@ -209,9 +209,24 @@ def test_voce_with_linear_term_is_not_supported():
         _write(_elasticity(), _voce(linear=10.0))
 
 
-def test_temperature_dependent_elasticity_needs_hardening():
-    with pytest.raises(ValueError, match="needs a hardening model"):
-        _write(_elasticity(temperature_dependent=True))
+def test_temperature_dependent_elasticity_without_hardening_uses_mat_023():
+    (mat,) = _write(
+        Density(density=Quantity([7.85e-9], "kg m^-3")), _elasticity(temperature_dependent=True)
+    )
+
+    assert mat.subkeyword == "023"
+    assert (mat.mid, mat.ro) == (7, 7.85e-9)
+    table = mat.temperature_points
+    assert table["ti"].tolist() == TEMPERATURES
+    youngs_modulus = [210000.0, 200000.0, 190000.0]
+    poissons_ratio = [0.3, 0.3, 0.31]
+    for name in ("eai", "ebi", "eci"):
+        assert table[name].tolist() == pytest.approx(youngs_modulus)
+    for name in ("prbai", "prcai", "prcbi"):
+        assert table[name].tolist() == pytest.approx(poissons_ratio)
+    shear_modulus = [e / (2.0 * (1.0 + nu)) for e, nu in zip(youngs_modulus, poissons_ratio)]
+    for name in ("gabi", "gbci", "gcai"):
+        assert table[name].tolist() == pytest.approx(shear_modulus)
 
 
 def test_unsupported_independent_parameter_raises():

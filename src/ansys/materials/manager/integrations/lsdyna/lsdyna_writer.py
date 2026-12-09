@@ -82,6 +82,8 @@ class LsDynaWriter(BaseVisitor):
     * Anisotropic elasticity: ``*MAT_ORTHOTROPIC_ELASTIC`` with the anisotropic option.
     * Orthotropic elasticity that depends on the temperature or with thermal expansion:
       ``*MAT_TEMPERATURE_DEPENDENT_ORTHOTROPIC``.
+    * Isotropic elasticity that depends on the temperature, without hardening:
+      ``*MAT_TEMPERATURE_DEPENDENT_ORTHOTROPIC`` with equal properties in all directions.
     * Isotropic elasticity with multilinear isotropic hardening:
       ``*MAT_PIECEWISE_LINEAR_PLASTICITY``, or ``*MAT_ELASTIC_VISCOPLASTIC_THERMAL`` if
       anything depends on the temperature or the material has a thermal expansion.

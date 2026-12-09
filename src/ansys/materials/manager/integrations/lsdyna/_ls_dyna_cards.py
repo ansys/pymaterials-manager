@@ -211,6 +211,15 @@ def _temperature_dependent_orthotropic(models: Models) -> bool:
     )
 
 
+def _temperature_dependent_isotropic(models: Models) -> bool:
+    """
+    Check whether isotropic elasticity without hardening depends on the temperature.
+
+    ``*MAT_ELASTIC`` has no temperature dependency, so it is written as ``*MAT_023``.
+    """
+    return ElasticityIsotropic in models and models[ElasticityIsotropic].grid is not None
+
+
 def _constant_elasticity(models: Models) -> bool:
     return any(cls in models for cls in _ELASTIC_CLASSES)
 
@@ -352,6 +361,39 @@ def build_temperature_dependent_orthotropic(mid: int, models: Models, curves: "C
     return card, {Density, ElasticityOrthotropic, CoefficientofThermalExpansionOrthotropic}
 
 
+def build_temperature_dependent_isotropic(mid: int, models: Models, curves: "CurveRegistry"):
+    """
+    Build ``*MAT_023`` for isotropic elasticity over temperature.
+
+    All directions share the Young's modulus and the Poisson's ratio, and the shear moduli
+    are ``E / (2 (1 + nu))`` at each temperature.
+
+    Returns
+    -------
+    tuple[_DynaKeywordBase, set]
+        Keyword card and the material model classes it consumed.
+    """
+    import pandas as pd
+
+    elasticity = models[ElasticityIsotropic]
+    grid = np.unique(elasticity.grid)
+    youngs_modulus = elasticity.fields["e"].on_grid(grid)
+    poissons_ratio = elasticity.fields["pr"].on_grid(grid)
+    shear_modulus = youngs_modulus / (2.0 * (1.0 + poissons_ratio))
+    table = {"ti": grid}
+    for name in ("ea", "eb", "ec"):
+        table[f"{name}i"] = youngs_modulus
+    for name in ("prba", "prca", "prcb"):
+        table[f"{name}i"] = poissons_ratio
+    for name in ("gab", "gbc", "gca"):
+        table[f"{name}i"] = shear_modulus
+
+    card = _kwd().Mat023(mid=mid)
+    _set_density(card, models)
+    card.temperature_points = pd.DataFrame(table)
+    return card, {Density, ElasticityIsotropic}
+
+
 def _elastic_card_map() -> dict:
     kwd = _kwd()
     return {
@@ -450,6 +492,7 @@ STRUCTURAL_RULES: list[tuple[Callable[[Models], bool], Builder]] = [
     (_thermal_isotropic_plasticity, build_elastic_viscoplastic_thermal),
     (_isotropic_plasticity, build_piecewise_linear_plasticity),
     (_temperature_dependent_orthotropic, build_temperature_dependent_orthotropic),
+    (_temperature_dependent_isotropic, build_temperature_dependent_isotropic),
     (_constant_elasticity, build_constant_elastic),
 ]
 
