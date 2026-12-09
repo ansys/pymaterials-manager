@@ -10,9 +10,9 @@ See [grantami/README.txt](grantami/README.txt) for setup instructions.
 
 | Script | Description |
 | --- | --- |
-| [grantami/00_material_picker.py](grantami/00_material_picker.py) | Connect to Granta MI and import a material via the Material Picker |
-| [grantami/01_mms_export.py](grantami/01_mms_export.py) | Export a material by database key and record history GUID |
-| [grantami/02_on_premises.py](grantami/02_on_premises.py) | On-premises deployment with explicit OIDC configuration |
+| [grantami/00_cloud_material_picker.py](grantami/00_cloud_material_picker.py) | Import a material using the cloud Material Picker |
+| [grantami/01_on_premises_mms_export.py](grantami/01_on_premises_mms_export.py) | Export an on-premises material by database key and record history GUID |
+| [grantami/02_on_premises_material_picker.py](grantami/02_on_premises_material_picker.py) | Import an on-premises material using the Material Picker |
 
 Install dependencies:
 

@@ -13,27 +13,27 @@
 #     name: python3
 # ---
 
-# # Import a material with a direct MMS export
+# # Import a material with an on-premises MMS export
 #
 # This example shows how to export a material directly from the Granta MI Material Model Service
-# (MMS) when you already know the database key and record **history** GUID. No Material Picker
-# UI is involved.
+# (MMS) from an on-premises deployment when you already know the database key and record
+# **history** GUID. No Material Picker UI is involved.
 #
 # Prerequisites:
 #
 # * Install PyMaterials Manager with the ``grantami`` extra:
 #   ``pip install ansys-materials-manager[grantami]``
-# * Network access to the chosen Granta MI cloud instance
+# * Network access to your on-premises Granta MI instance
 # * A valid MI database key and record history GUID for the material to export
 
 # ## Configure export parameters
 #
-# These values target a material in the ``MI_Starter_Data`` database on the hosted Granta MI
-# test instance. Replace them when exporting from a different database or record revision.
+# Replace these placeholders with a database key and record history GUID accessible in your
+# on-premises deployment.
 
 # + tags=[]
-DATABASE_KEY = "MI_Starter_Data"
-RECORD_HISTORY_GUID = "ed9554a2-d63e-499f-b44e-ac0ee792b988"
+DATABASE_KEY = "<your-database-key>"
+RECORD_HISTORY_GUID = "<your-record-history-guid>"
 PACKAGE_NAME = "Workbench"
 UNIT_SYSTEM = "SI (Consistent)"
 # -
@@ -45,10 +45,10 @@ UNIT_SYSTEM = "SI (Consistent)"
 # :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_mms`.
 
 # + tags=[]
+from ansys.materials.manager import MaterialManager
 from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
-from ansys.materials.manager.material_manager import MaterialManager
 
-connection = ConnectedMaterials.test()
+connection = ConnectedMaterials.on_premises("https://grantami.example.com").with_autologon()
 # -
 
 # ## Export and load materials
@@ -75,15 +75,17 @@ print(f"Exported {len(material_names)} material(s): {material_names}")
 # -
 
 # + tags=[]
-material = manager.materials[material_names[0]]
-print(f"Material: {material.name}")
-print(f"Models: {[type(model).__name__ for model in material.models]}")
+if material_names:
+    material = manager.materials[material_names[0]]
+    print(f"Material: {material.name}")
+    print(f"Models: {[type(model).__name__ for model in material.models]}")
 # -
 
 # ## Export to MatML (optional)
 
 # + tags=[]
-output_path = "grantami_mms_export.matml.xml"
-manager.write_to_matml(output_path)
-print(f"Wrote MatML to {output_path}")
+if material_names:
+    output_path = "grantami_mms_export.matml.xml"
+    manager.write_to_matml(output_path)
+    print(f"Wrote MatML to {output_path}")
 # -

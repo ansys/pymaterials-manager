@@ -22,8 +22,8 @@ From the repository root:
 
 Scripts:
 
-* ``00_material_picker.py`` — hosted cloud Material Picker import
-* ``01_mms_export.py`` — hosted cloud MMS export by record history GUID
-* ``02_on_premises.py`` — on-premises base URL with explicit OIDC placeholders
+* ``00_cloud_material_picker.py`` — hosted cloud Material Picker import
+* ``01_on_premises_mms_export.py`` — on-premises MMS export by record history GUID
+* ``02_on_premises_material_picker.py`` — on-premises Material Picker with explicit OIDC placeholders
 
 .. _Granta MI Connected Materials: https://www.ansys.com/products/materials/grantami

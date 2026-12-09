@@ -13,7 +13,7 @@
 #     name: python3
 # ---
 
-# # Import a material with the Granta Material Picker
+# # Import a material with the cloud Material Picker
 #
 # This example shows how to connect to a hosted Granta MI deployment, open the Material Picker
 # in your browser, and load the selected material into a
@@ -29,17 +29,17 @@
 # ## Configure the deployment
 #
 # Use :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` to select a hosted
-# deployment and optional HTTP session settings. The test instance is used here; switch to
+# deployment and optional HTTP session settings. The preview instance is used here; switch to
 # ``ConnectedMaterials.production()`` for the production cloud URL.
 #
 # The ``package_name`` filters exported models to those compatible with a target Ansys product
 # (for example ``"Workbench"`` or ``"Mechanical"``).
 
 # + tags=[]
+from ansys.materials.manager import MaterialManager
 from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
-from ansys.materials.manager.material_manager import MaterialManager
 
-connection = ConnectedMaterials.dev()
+connection = ConnectedMaterials.preview()
 package_name = "Workbench"
 # -
 
@@ -69,9 +69,10 @@ print(f"Imported {len(material_names)} material(s): {material_names}")
 # -
 
 # + tags=[]
-first_material = manager.materials[material_names[0]]
-print(f"Material: {first_material.name}")
-print(f"Models: {[type(model).__name__ for model in first_material.models]}")
+if material_names:
+    first_material = manager.materials[material_names[0]]
+    print(f"Material: {first_material.name}")
+    print(f"Models: {[type(model).__name__ for model in first_material.models]}")
 # -
 
 # ## Export to MatML (optional)
@@ -79,7 +80,8 @@ print(f"Models: {[type(model).__name__ for model in first_material.models]}")
 # After importing, materials can be written to other formats supported by PyMaterials Manager.
 
 # + tags=[]
-output_path = "grantami_picker_export.matml.xml"
-manager.write_to_matml(output_path)
-print(f"Wrote MatML to {output_path}")
+if material_names:
+    output_path = "grantami_picker_export.matml.xml"
+    manager.write_to_matml(output_path)
+    print(f"Wrote MatML to {output_path}")
 # -
