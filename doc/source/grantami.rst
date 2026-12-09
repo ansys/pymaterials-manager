@@ -163,7 +163,7 @@ under ``examples/grantami/`` in the repository:
 * ``01_on_premises_mms_export.py`` — on-premises direct MMS export by record history GUID
 * ``02_on_premises_material_picker.py`` — on-premises Material Picker with explicit OIDC placeholders
 
-See ``examples/grantami/README.txt`` for setup instructions. The scripts can be opened directly
+See ``examples/README.md`` for setup instructions. The scripts can be opened directly
 in JupyterLab for step-by-step execution.
 
 Deployment configuration

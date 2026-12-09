@@ -32,8 +32,8 @@
 # on-premises deployment.
 
 # + tags=[]
-DATABASE_KEY = "<your-database-key>"
-RECORD_HISTORY_GUID = "<your-record-history-guid>"
+DATABASE_KEY = "MI_Training"
+RECORD_HISTORY_GUID = "f8fbd788-d6e7-408e-852e-258754eabce9"
 PACKAGE_NAME = "Workbench"
 UNIT_SYSTEM = "SI (Consistent)"
 # -
