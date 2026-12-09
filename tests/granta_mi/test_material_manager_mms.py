@@ -25,6 +25,7 @@ from unittest.mock import MagicMock, patch
 from ansys.units import Quantity, UnitSystem
 import pytest
 
+from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.material_manager import MaterialManager
 from ansys.materials.manager.models import Density
 from ansys.materials.manager.models.material import Material
@@ -66,7 +67,7 @@ def mock_mms_client():
 
 def test_from_granta_mms_returns_material_manager(mock_mms_client, mock_reader):
     manager = MaterialManager.from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL,
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
         database_key=DATABASE_KEY,
         record_history_guids=RECORD_GUID,
         package_name="Workbench",
@@ -79,7 +80,7 @@ def test_from_granta_mms_returns_material_manager(mock_mms_client, mock_reader):
 def test_read_from_granta_mms_forwards_export_parameters(mock_mms_client, mock_reader):
     manager = MaterialManager()
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL,
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
         database_key=DATABASE_KEY,
         record_history_guids=[RECORD_GUID],
         package_name="Workbench",
@@ -106,7 +107,9 @@ def test_read_from_granta_mms_converts_to_manager_unit_system(mock_mms_client, m
     }
 
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
 
     density = manager.materials["Steel"].get_model_by_name("Density").density
@@ -121,7 +124,7 @@ def test_read_from_granta_mms_forwards_package_selection(
     manager = MaterialManager()
     kwargs = {} if package_name == "ALL" else {"package_name": package_name}
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL,
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
         database_key=DATABASE_KEY,
         record_history_guids=RECORD_GUID,
         **kwargs,
@@ -131,7 +134,7 @@ def test_read_from_granta_mms_forwards_package_selection(
 
 def test_from_granta_mms_defaults_to_all_packages(mock_mms_client, mock_reader):
     MaterialManager.from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL,
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
         database_key=DATABASE_KEY,
         record_history_guids=RECORD_GUID,
     )
@@ -150,7 +153,9 @@ def test_read_from_granta_mms_assigns_unused_ids(mock_mms_client, mock_reader):
     }
 
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
 
     assert (manager.materials["Existing"].mat_id, manager.materials["Legacy"].mat_id) == (
@@ -164,7 +169,9 @@ def test_read_from_granta_mms_assigns_unused_ids(mock_mms_client, mock_reader):
         "Titanium": Material(name="Titanium", material_id=1, guid="guid-3")
     }
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
     assert (manager.materials["Titanium"].mat_id, manager.materials["Titanium"].guid) == (
         7,
@@ -180,7 +187,9 @@ def test_read_from_granta_mms_disambiguates_existing_name(mock_mms_client, mock_
     mock_reader.convert_materials.return_value = {"Steel": incoming}
 
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
     assert manager.materials == {"Steel": existing, "Steel (guid-1)": incoming}
     assert existing.mat_id == 4
@@ -205,7 +214,9 @@ def test_read_from_granta_mms_disambiguates_duplicate_names_in_export(mock_mms_c
     existing = Material(name="Existing", material_id=4)
     manager._materials = {"Existing": existing}
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
     assert set(manager.materials) == {"Existing", "Steel", "Steel (guid-2)"}
     assert existing.mat_id == 4
@@ -230,7 +241,9 @@ def test_read_from_granta_mms_preserves_other_original_names(mock_mms_client):
     )
     manager = MaterialManager()
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
     assert manager.materials["Steel"].guid == "guid-1"
     assert manager.materials["Steel (guid-2) (2)"].guid == "guid-2"
@@ -247,7 +260,9 @@ def test_read_from_granta_mms_suffixes_preexisting_guid_name(mock_mms_client, mo
         "guid-1": Material(name="Steel", material_id=1, guid="guid-1")
     }
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
     assert manager.materials["Steel (guid-1) (2)"].guid == "guid-1"
     assert manager.materials["Steel (guid-1) (2)"].mat_id == 3
@@ -264,7 +279,9 @@ def test_read_from_granta_mms_warns_about_partial_export(mock_mms_client, caplog
     )
     manager = MaterialManager()
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
     assert manager.materials["Steel"].guid == "guid-1"
     assert "missing-guid" in caplog.text
@@ -280,7 +297,9 @@ def test_read_from_granta_mms_reserves_numeric_string_ids(
         "guid-1": Material(name="Steel", material_id=1, guid="guid-1")
     }
     manager.read_from_granta_mms(
-        granta_mi_url=GRANTA_MI_URL, database_key=DATABASE_KEY, record_history_guids=RECORD_GUID
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
     )
     assert manager.materials["Steel"].mat_id == max(0, int(existing_id)) + 1
 
@@ -293,7 +312,7 @@ def test_read_from_granta_mms_propagates_export_error(mock_mms_client, mock_read
     manager = MaterialManager()
     with pytest.raises(GrantaMIError, match="export failed"):
         manager.read_from_granta_mms(
-            granta_mi_url=GRANTA_MI_URL,
+            connection=ConnectedMaterials.on_premises("https://mi.example.com"),
             database_key=DATABASE_KEY,
             record_history_guids=RECORD_GUID,
         )
@@ -303,9 +322,19 @@ def test_from_granta_mms_accepts_connected_materials_factory(mock_mms_client, mo
     from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
     manager = MaterialManager.from_granta_mms(
-        connection=ConnectedMaterials.production(),
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
         database_key=DATABASE_KEY,
         record_history_guids=RECORD_GUID,
     )
 
     assert "Steel" in manager.materials
+
+
+def test_from_granta_mms_rejects_cloud_connection_before_connect(mock_mms_client):
+    with pytest.raises(TypeError, match="on-premises connection"):
+        MaterialManager.from_granta_mms(
+            connection=ConnectedMaterials.production(),
+            database_key=DATABASE_KEY,
+            record_history_guids=RECORD_GUID,
+        )
+    mock_mms_client.export_models.assert_not_called()

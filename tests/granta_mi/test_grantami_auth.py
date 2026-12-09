@@ -25,7 +25,7 @@ import pytest
 import requests
 
 from ansys.materials.manager.integrations.granta_mi._grantami_auth import (
-    AnsysIDDevelopment,
+    AnsysIDPreview,
     AnsysIDProduction,
     get_oidc_config_for_url,
     resolve_oidc_configuration,
@@ -48,30 +48,30 @@ def test_production_uses_default_port():
     assert AnsysIDProduction.redirect_uri_port == 32284
 
 
-def test_development_client_id_is_set():
-    assert AnsysIDDevelopment.client_id == "63377600-f6ce-4c19-9c0e-a7278d7bde8c"
+def test_preview_client_id_is_set():
+    assert AnsysIDPreview.client_id == "01e4d628-3254-4545-a4a3-f4db84d44361"
 
 
-def test_development_well_known_url_targets_a365dev():
-    assert "a365dev.b2clogin.com" in AnsysIDDevelopment.well_known_url
+def test_preview_well_known_url_targets_a365uat():
+    assert "a365uat.synopsys.com" in AnsysIDPreview.well_known_url
 
 
-def test_development_scope_targets_a365dev():
-    assert "a365dev.onmicrosoft.com" in AnsysIDDevelopment.scopes[0]
+def test_preview_scope_targets_a365uat():
+    assert "a365uat.synopsys.com" in AnsysIDPreview.scopes[0]
 
 
-def test_development_uses_default_port():
-    assert AnsysIDDevelopment.redirect_uri_port == 32284
+def test_preview_uses_default_port():
+    assert AnsysIDPreview.redirect_uri_port == 32284
 
 
-def test_production_and_development_configs_differ():
+def test_production_and_preview_configs_differ():
     """The two built-in configs must not share credentials."""
-    assert AnsysIDProduction.client_id != AnsysIDDevelopment.client_id
-    assert AnsysIDProduction.well_known_url != AnsysIDDevelopment.well_known_url
-    assert AnsysIDProduction.scopes != AnsysIDDevelopment.scopes
+    assert AnsysIDProduction.client_id != AnsysIDPreview.client_id
+    assert AnsysIDProduction.well_known_url != AnsysIDPreview.well_known_url
+    assert AnsysIDProduction.scopes != AnsysIDPreview.scopes
 
 
-@pytest.mark.parametrize("config", [AnsysIDProduction, AnsysIDDevelopment])
+@pytest.mark.parametrize("config", [AnsysIDProduction, AnsysIDPreview])
 def test_presets_accepted_by_oidc_from_configuration(config):
     """Upfront OIDC config must satisfy ansys-openapi-common's from_configuration()."""
     OIDCSessionFactory.from_configuration(
@@ -101,9 +101,9 @@ def test_production_url_returns_production_config(url):
         "https://test-grantami.awsansys7np.onscale.com/",
     ],
 )
-def test_test_url_returns_development_config(url):
+def test_preview_url_returns_preview_config(url):
     config = get_oidc_config_for_url(url)
-    assert config is AnsysIDDevelopment
+    assert config is AnsysIDPreview
 
 
 def test_unknown_url_raises_value_error():
@@ -116,8 +116,8 @@ def test_unknown_url_error_mentions_known_urls():
         get_oidc_config_for_url("https://unknown.example.com")
 
 
-def test_unknown_url_error_suggests_explicit_config():
-    with pytest.raises(ValueError, match="oidc_config"):
+def test_unknown_url_error_suggests_on_premises():
+    with pytest.raises(ValueError, match="on_premises"):
         get_oidc_config_for_url("https://unknown.example.com")
 
 

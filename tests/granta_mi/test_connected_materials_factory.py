@@ -26,20 +26,16 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from ansys.materials.manager.integrations.granta_mi._connection import (
+    CloudConnection,
     ConnectedMaterials,
-    resolve_connected_materials,
+    OnPremisesConnection,
 )
 from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
 from ansys.materials.manager.integrations.granta_mi._grantami_auth import (
-    AnsysIDDevelopment,
+    AnsysIDPreview,
     AnsysIDProduction,
 )
-from ansys.materials.manager.integrations.granta_mi.granta_session_client import GrantaPickerClient
 
-_CONNECT_PICKER = (
-    "ansys.materials.manager.integrations.granta_mi.granta_session_client."
-    "GrantaPickerClient._connect"
-)
 _CONNECT_SERVICE_PICKER = (
     "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_service_api"
 )
@@ -54,7 +50,6 @@ def mock_picker_connect():
     mock_client = MagicMock()
     with (
         patch(_CONNECT_SERVICE_PICKER, return_value=(mock_api, mock_client)),
-        patch(_CONNECT_PICKER, return_value=(mock_api, mock_client)),
     ):
         yield mock_api, mock_client
 
@@ -71,13 +66,17 @@ def test_production_factory_sets_base_url():
     assert ConnectedMaterials.production().base_url == "https://grantamaterials.ansys.com"
 
 
-def test_test_factory_sets_base_url():
-    assert ConnectedMaterials.test().base_url == "https://test-grantami.awsansys7np.onscale.com"
+def test_preview_factory_sets_base_url():
+    assert ConnectedMaterials.preview().base_url == "https://test-grantami.awsansys7np.onscale.com"
 
 
-def test_at_normalises_trailing_slash():
+def test_dev_factory_is_not_available():
+    assert not hasattr(ConnectedMaterials, "dev")
+
+
+def test_on_premises_normalises_trailing_slash():
     assert (
-        ConnectedMaterials.at("https://grantami.example.com/").base_url
+        ConnectedMaterials.on_premises("https://grantami.example.com/").base_url
         == "https://grantami.example.com"
     )
 
@@ -128,19 +127,43 @@ def test_production_picker_connect_uses_production_oidc(mock_picker_connect):
     assert client._connection._oidc_preset is AnsysIDProduction
 
 
-def test_test_mms_connect_uses_development_oidc(mock_mms_connect):
-    client = ConnectedMaterials.test().mms().connect()
-    assert client._connection._oidc_preset is AnsysIDDevelopment
+@pytest.mark.parametrize("cloud", [ConnectedMaterials.production, ConnectedMaterials.preview])
+def test_cloud_picker_uses_cloud_routes(cloud, mock_picker_connect):
+    from datetime import datetime
+
+    from ansys.grantami.integrationcore_openapi.integration.models import Session
+
+    api, _ = mock_picker_connect
+    api.sessions_post.return_value = Session(
+        id="session-123", name="test", expires_at=datetime(2099, 1, 1, tzinfo=UTC)
+    )
+    connection = cloud()
+    with connection.picker().connect() as client:
+        assert client._integration_api_url == f"{connection.base_url}/is/api/v1"
+        assert client.selection_url == (
+            f"{connection.base_url}/grantami/#/connected-materials?sessionId=session-123"
+        )
+    api.sessions_uid_delete.assert_called_once_with(uid="session-123")
+
+
+def test_cloud_connections_only_offer_picker():
+    for connection in (ConnectedMaterials.production(), ConnectedMaterials.preview()):
+        assert isinstance(connection, CloudConnection)
+        assert not hasattr(connection, "mms")
+        assert not hasattr(connection, "with_credentials")
+    assert ConnectedMaterials.preview()._oidc_preset is AnsysIDPreview
+    assert not hasattr(ConnectedMaterials, "test")
+    assert not hasattr(ConnectedMaterials, "at")
 
 
 def test_custom_deployment_requires_auth_before_connect():
-    builder = ConnectedMaterials.at("https://grantami.example.com").picker()
+    builder = ConnectedMaterials.on_premises("https://grantami.example.com").picker()
     with pytest.raises(GrantaMIError, match="Authentication is not configured"):
         builder.connect()
 
 
 def test_custom_deployment_with_oidc_connects(mock_mms_connect):
-    connection = ConnectedMaterials.at("https://grantami.example.com")
+    connection = ConnectedMaterials.on_premises("https://grantami.example.com")
     connection.with_oidc(oidc_configuration=AnsysIDProduction)
     connection._configured = True
     client = connection.mms().with_mms_api_path("/custom/mms").connect()
@@ -187,30 +210,17 @@ def test_picker_connect_context_manager_does_not_create_session_twice(mock_picke
     mock_api.sessions_post.assert_called_once()
 
 
-def test_custom_url_client_defers_auth_until_connect():
-    builder = ConnectedMaterials.at("https://grantami.example.com").picker()
-    with pytest.raises(GrantaMIError, match="Authentication is not configured"):
-        builder.connect()
-
-
-def test_direct_picker_client_defers_oidc_until_create_session():
-    client = GrantaPickerClient("https://grantami.example.com")
-    with pytest.raises(ValueError, match="Configure authentication"):
-        client.create_session()
-
-
 def test_session_configuration_is_forwarded_to_service_connect():
     from ansys.openapi.common import SessionConfiguration
 
-    from ansys.materials.manager.integrations.granta_mi._connection import Connection
     from ansys.materials.manager.integrations.granta_mi.granta_session_client import (
         GrantaPickerClient,
     )
 
     session = SessionConfiguration(request_timeout=45, verify_ssl=False)
-    connection = Connection("https://grantami.example.com", session)
+    connection = OnPremisesConnection("https://grantami.example.com", session_configuration=session)
     connection._configured = True
-    client = GrantaPickerClient("https://grantami.example.com", connection=connection)
+    client = GrantaPickerClient(connection)
     with patch(_CONNECT_SERVICE_PICKER) as mock_connect:
         mock_connect.return_value = (MagicMock(), MagicMock())
         client._ensure_connected()
@@ -219,18 +229,42 @@ def test_session_configuration_is_forwarded_to_service_connect():
     assert mock_connect.call_args.args[0].session_configuration.verify_ssl is False
 
 
-def test_resolve_connected_materials_does_not_mutate_connection():
-    connection = ConnectedMaterials.production()
-    resolved = resolve_connected_materials(connection=connection)
+def test_direct_mms_rejects_cloud_connection():
+    from ansys.materials.manager.integrations.granta_mi import GrantaMmsClient
 
-    assert resolved is connection
-    assert connection._oidc_preset is AnsysIDProduction
-    assert connection._login_timeout == 120
+    with pytest.raises(TypeError, match="on-premises connection"):
+        GrantaMmsClient(ConnectedMaterials.production())
 
 
-def test_resolve_connected_materials_rejects_both_url_and_connection():
-    with pytest.raises(ValueError, match="not both"):
-        resolve_connected_materials(
-            connection=ConnectedMaterials.production(),
-            granta_mi_url="https://grantami.example.com",
-        )
+@pytest.mark.parametrize("cloud", [ConnectedMaterials.production, ConnectedMaterials.preview])
+def test_cloud_url_cannot_be_used_as_on_premises(cloud):
+    with pytest.raises(ValueError, match="hosted cloud URL"):
+        ConnectedMaterials.on_premises(cloud().base_url.upper() + "/")
+
+
+@pytest.mark.parametrize(
+    ("cloud", "oidc"),
+    [
+        (ConnectedMaterials.production, AnsysIDProduction),
+        (ConnectedMaterials.preview, AnsysIDPreview),
+    ],
+)
+def test_cloud_authentication_uses_and_reuses_preset(cloud, oidc):
+    from ansys.materials.manager.integrations.granta_mi._grantami_connect import (
+        _ensure_connection_authenticated,
+    )
+
+    connection = cloud()
+    session = MagicMock()
+    with patch(
+        "ansys.materials.manager.integrations.granta_mi._grantami_connect.ApiClientFactory"
+    ) as factory_class:
+        factory = factory_class.return_value
+        factory._session = session
+        for _ in range(2):
+            _ensure_connection_authenticated(
+                connection, "https://example.com/is/api/v1", connection.session_configuration, 30
+            )
+    factory.with_oidc.assert_called_once_with(oidc_configuration=oidc)
+    factory.with_oidc.return_value.authorize.assert_called_once_with(login_timeout=30)
+    assert connection._factory._session is session

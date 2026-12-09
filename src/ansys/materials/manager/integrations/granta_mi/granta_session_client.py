@@ -42,7 +42,9 @@ Example
         GrantaMaterialReader, GrantaPickerClient,
     )
 
-    with GrantaPickerClient(base_url="https://cloudserver.com") as client:
+    from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
+
+    with ConnectedMaterials.production().picker().connect() as client:
         webbrowser.open(client.selection_url)
         export_data = client.fetch_data()
 
@@ -65,12 +67,10 @@ from ansys.grantami.integrationcore_openapi.integration.models import (
     SessionSettings,
 )
 from ansys.grantami.integrationcore_openapi.material_models.models import ModelExportResponse
-from ansys.openapi.common import ApiException, OIDCConfiguration, SessionConfiguration, Unset
+from ansys.openapi.common import ApiException, SessionConfiguration, Unset
 
 from ._exceptions import GrantaMIError
-from ._grantami_auth import resolve_oidc_configuration
 from ._grantami_connect import (
-    connect_grantami_api,
     connect_service_api,
     prepare_session_configuration,
 )
@@ -82,7 +82,7 @@ from ._grantami_urls import (
 )
 
 if TYPE_CHECKING:
-    from ._connection import Connection
+    from ._connection import CloudConnection, OnPremisesConnection
 
 _logger = logging.getLogger(__name__)
 
@@ -114,11 +114,8 @@ class GrantaPickerClient:
 
     Parameters
     ----------
-    base_url : str
-        Base URL for the REST API, e.g. ``"https://cloudserver.com"``. For hosted
-        Ansys cloud deployments prefer
-        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production`
-        or :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test`.
+    connection : CloudConnection | OnPremisesConnection
+        Deployment connection returned by :class:`~._connection.ConnectedMaterials`.
     package_name : str, optional
         The package name used to define which material models are exported from
         Granta MI.
@@ -126,67 +123,63 @@ class GrantaPickerClient:
         Optional HTTP session settings for the underlying ``requests`` session.
         When ``None``, defaults from :class:`~ansys.openapi.common.SessionConfiguration`
         are used.
-    login_timeout : int
-        Seconds to wait for interactive OIDC login. Defaults to ``120``.
-    oidc_config : OIDCConfiguration | None
-        OIDC configuration used to authenticate with the identity provider.
-        When ``None`` (default), a hosted preset is resolved from ``base_url`` the first time
-        the client connects. A :class:`ValueError` is raised at that point if ``base_url`` is
-        not a recognized Granta MI deployment and no explicit config is supplied.
     integration_api_path : str | None
         Path to the Integration Service API root relative to ``base_url``.
-        Defaults to :data:`~._grantami_urls.DEFAULT_INTEGRATION_API_PATH`.
+        Defaults to the deployment-specific Integration Service path.
         Ignored when ``integration_api_url`` is set.
     integration_api_url : str | None
         Full Integration Service API URL. When set, overrides ``integration_api_path``.
     selection_path : str | None
         Browser selection path relative to ``base_url``.
-        Defaults to :data:`~._grantami_urls.DEFAULT_MATERIAL_PICKER_PATH`.
-    connection : Connection | None
-        Optional authenticated connection builder from :class:`~._connection.ConnectedMaterials`.
-        When set, authentication is performed through the connection instead of ``oidc_config``.
+        Defaults to the deployment-specific browser path.
     """
 
     def __init__(
         self,
-        base_url: str,
+        connection: CloudConnection | OnPremisesConnection,
         package_name: str | None = None,
         session_configuration: SessionConfiguration | None = None,
-        login_timeout: int = 120,
-        oidc_config: OIDCConfiguration | None = None,
         integration_api_path: str | None = None,
         integration_api_url: str | None = None,
         selection_path: str | None = None,
-        connection: Connection | None = None,
     ) -> None:
-        """Initialize the REST session client."""
-        self._base_url = base_url.strip().rstrip("/")
+        """
+        Initialize the REST session client.
+
+        Raises
+        ------
+        TypeError
+            If the connection is not a cloud or on-premises connection.
+        """
+        from ._connection import CloudConnection, OnPremisesConnection
+
+        if not isinstance(connection, (CloudConnection, OnPremisesConnection)):
+            raise TypeError("A cloud or on-premises connection is required.")
+        self._base_url = connection.base_url
         self._connection = connection
-        self._oidc_config = oidc_config
         self._integration_api_url = resolve_service_api_url(
             self._base_url,
-            api_path=integration_api_path,
+            api_path=(
+                integration_api_path
+                if integration_api_path is not None
+                else connection._integration_api_path
+            ),
             api_url=integration_api_url,
             default_path=DEFAULT_INTEGRATION_API_PATH,
         )
-        self._selection_path = selection_path or DEFAULT_MATERIAL_PICKER_PATH
+        self._selection_path = (
+            selection_path or connection._selection_path or DEFAULT_MATERIAL_PICKER_PATH
+        )
         self._session_id: str | None = None
         self._package_name = package_name
         self._session_configuration = session_configuration
-        self._login_timeout = login_timeout
         self._api: DefaultApi | None = None
         self._api_client = None
-
-    def _resolve_oidc(self) -> OIDCConfiguration:
-        return resolve_oidc_configuration(self._base_url, self._oidc_config)
 
     def _ensure_connected(self) -> None:
         if self._api is not None:
             return
-        if self._connection is not None:
-            self._api, self._api_client = self._connect_via_connection()
-            return
-        self._api, self._api_client = self._connect(self._resolve_oidc())
+        self._api, self._api_client = self._connect_via_connection()
 
     def _connect_via_connection(self) -> tuple[DefaultApi, object]:
         _logger.info(
@@ -207,24 +200,6 @@ class GrantaPickerClient:
             session_configuration=session_configuration,
             login_timeout=self._connection._login_timeout,
             minimum_request_timeout=int(_POLL_REQUEST_TIMEOUT),
-        )
-
-    def _connect(self, oidc_config: OIDCConfiguration) -> tuple[DefaultApi, object]:
-        _logger.info(
-            "Authenticating with Granta MI Integration Service at %s…", self._integration_api_url
-        )
-        session_configuration = prepare_session_configuration(
-            copy(self._session_configuration) if self._session_configuration is not None else None
-        )
-        if session_configuration.request_timeout < _POLL_REQUEST_TIMEOUT:
-            session_configuration.request_timeout = int(_POLL_REQUEST_TIMEOUT)
-        return connect_grantami_api(
-            self._integration_api_url,
-            integration_models,
-            oidc_config,
-            DefaultApi,
-            session_configuration=session_configuration,
-            login_timeout=self._login_timeout,
         )
 
     def _set_request_timeout(self, timeout: float) -> None:

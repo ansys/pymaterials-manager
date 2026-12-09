@@ -22,13 +22,13 @@
 
 """URL helpers for Granta MI Connected Materials API services."""
 
-DEFAULT_MMS_API_PATH = "/material-model-service"
-"""Default Material Model Service API path on Ansys cloud Granta MI deployments."""
+DEFAULT_MMS_API_PATH = "/mi_servicelayer/Proxy/v1.svc/mms"
+"""Default Material Model Service API path on on-premises Granta MI deployments."""
 
-DEFAULT_INTEGRATION_API_PATH = "/integration-service/api/v1"
+DEFAULT_INTEGRATION_API_PATH = "/is/api/v1"
 """Default Integration Service API path on Ansys cloud Granta MI deployments."""
 
-DEFAULT_MATERIAL_PICKER_PATH = "/grantami/#/granta-material-picker"
+DEFAULT_MATERIAL_PICKER_PATH = "/grantami/#/connected-materials"
 """Default browser Material Picker path relative to the Granta MI base URL."""
 
 
@@ -83,7 +83,7 @@ def get_mms_api_url(base_url: str, *, mms_api_path: str = DEFAULT_MMS_API_PATH) 
     Parameters
     ----------
     base_url : str
-        Granta MI instance base URL, e.g. ``"https://grantamaterials.ansys.com"``.
+        On-premises Granta MI server root.
     mms_api_path : str, optional
         Path to the MMS API root. Defaults to :data:`DEFAULT_MMS_API_PATH`.
 

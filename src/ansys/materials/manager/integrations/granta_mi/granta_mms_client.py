@@ -29,9 +29,12 @@ Example
 -------
 ::
 
-    from ansys.materials.manager.integrations.granta_mi import GrantaMaterialReader, GrantaMmsClient
+    from ansys.materials.manager.integrations.granta_mi import (
+        ConnectedMaterials, GrantaMaterialReader,
+    )
 
-    with GrantaMmsClient(base_url="https://grantamaterials.ansys.com") as client:
+    connection = ConnectedMaterials.on_premises("https://mi.example.com").with_autologon()
+    with connection.mms().connect() as client:
         export_data = client.export_models(
             database_key="MI_JAHM",
             record_history_guids="4de6160b-5026-4076-81b7-98edf44c68de",
@@ -55,15 +58,14 @@ from ansys.grantami.integrationcore_openapi.material_models.models import (
     ModelExportRequest,
     ModelExportResponse,
 )
-from ansys.openapi.common import ApiException, OIDCConfiguration, SessionConfiguration
+from ansys.openapi.common import ApiException, SessionConfiguration
 
 from ._exceptions import GrantaMIError
-from ._grantami_auth import resolve_oidc_configuration
-from ._grantami_connect import connect_grantami_api, connect_service_api
+from ._grantami_connect import connect_service_api
 from ._grantami_urls import DEFAULT_MMS_API_PATH, resolve_service_api_url
 
 if TYPE_CHECKING:
-    from ._connection import Connection
+    from ._connection import OnPremisesConnection
 
 _logger = logging.getLogger(__name__)
 
@@ -74,65 +76,55 @@ class GrantaMmsClient:
 
     Parameters
     ----------
-    base_url : str
-        Base URL of the Granta MI instance, e.g. ``"https://grantamaterials.ansys.com"``.
-        For hosted Ansys cloud deployments prefer
-        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production` or
-        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test`.
+    connection : OnPremisesConnection
+        Authenticated on-premises deployment connection.
     session_configuration : SessionConfiguration | None
         Optional HTTP session settings passed to :class:`~ansys.openapi.common.ApiClientFactory`.
-    login_timeout : int
-        Seconds to wait for interactive OIDC login. Defaults to ``120``.
-    oidc_config : OIDCConfiguration | None
-        OIDC configuration used to authenticate with the identity provider.
-        When ``None`` (default), a hosted preset is resolved from ``base_url`` the first time
-        the client connects.
     mms_api_path : str | None
         Path to the MMS API root relative to ``base_url``.
         Defaults to :data:`~ansys.materials.manager.integrations.granta_mi.DEFAULT_MMS_API_PATH`.
         Ignored when ``mms_api_url`` is set.
     mms_api_url : str | None
         Full MMS API URL. When set, overrides ``mms_api_path``.
-    connection : Connection | None
-        Optional authenticated connection builder from :class:`~._connection.ConnectedMaterials`.
-        When set, authentication is performed through the connection instead of ``oidc_config``.
     """
 
     def __init__(
         self,
-        base_url: str,
+        connection: OnPremisesConnection,
         session_configuration: SessionConfiguration | None = None,
-        login_timeout: int = 120,
-        oidc_config: OIDCConfiguration | None = None,
         mms_api_path: str | None = None,
         mms_api_url: str | None = None,
-        connection: Connection | None = None,
     ) -> None:
-        """Initialize the MMS client."""
-        self._base_url = base_url.strip().rstrip("/")
+        """
+        Initialize the MMS client.
+
+        Raises
+        ------
+        TypeError
+            If the connection is not an on-premises connection.
+        """
+        from ._connection import OnPremisesConnection
+
+        if not isinstance(connection, OnPremisesConnection):
+            raise TypeError(
+                "Direct MMS access requires an on-premises connection; use the picker for cloud."
+            )
+        self._base_url = connection.base_url
         self._connection = connection
-        self._oidc_config = oidc_config
         self._mms_api_url = resolve_service_api_url(
             self._base_url,
-            api_path=mms_api_path,
+            api_path=mms_api_path if mms_api_path is not None else connection._mms_api_path,
             api_url=mms_api_url,
             default_path=DEFAULT_MMS_API_PATH,
         )
         self._session_configuration = session_configuration
-        self._login_timeout = login_timeout
         self._api: ModelsApi | None = None
         self._api_client = None
-
-    def _resolve_oidc(self) -> OIDCConfiguration:
-        return resolve_oidc_configuration(self._base_url, self._oidc_config)
 
     def _ensure_connected(self) -> None:
         if self._api is not None:
             return
-        if self._connection is not None:
-            self._api, self._api_client = self._connect_via_connection()
-            return
-        self._api, self._api_client = self._connect(self._resolve_oidc())
+        self._api, self._api_client = self._connect_via_connection()
 
     def _connect_via_connection(self) -> tuple[ModelsApi, object]:
         api_url = self._mms_api_url
@@ -144,18 +136,6 @@ class GrantaMmsClient:
             ModelsApi,
             session_configuration=self._session_configuration,
             login_timeout=self._connection._login_timeout,
-        )
-
-    def _connect(self, oidc_config: OIDCConfiguration) -> tuple[ModelsApi, object]:
-        api_url = self._mms_api_url
-        _logger.info("Authenticating with Granta MI MMS at %s…", api_url)
-        return connect_grantami_api(
-            api_url,
-            mms_models,
-            oidc_config,
-            ModelsApi,
-            session_configuration=self._session_configuration,
-            login_timeout=self._login_timeout,
         )
 
     @staticmethod

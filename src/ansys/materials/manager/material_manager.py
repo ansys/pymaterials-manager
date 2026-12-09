@@ -43,7 +43,10 @@ from .models import Material, MaterialModel
 from .models._common import _DynaDeck, _DynaKeywordBase, _FluentCore, _MapdlCore
 
 if TYPE_CHECKING:
-    from ansys.materials.manager.integrations.granta_mi._connection import Connection
+    from ansys.materials.manager.integrations.granta_mi._connection import (
+        CloudConnection,
+        OnPremisesConnection,
+    )
 
 
 class MaterialManager:
@@ -337,9 +340,8 @@ class MaterialManager:
     @classmethod
     def from_granta_material_picker(
         cls,
-        granta_mi_url: str | None = None,
+        connection: CloudConnection | OnPremisesConnection,
         package_name: str | None = None,
-        connection: Connection | None = None,
     ) -> MaterialManager:
         """
         Create a :class:`MaterialManager` pre-populated from a Granta MI Material Picker session.
@@ -352,21 +354,18 @@ class MaterialManager:
             pip install ansys-materials-manager[grantami]
 
         Configure the deployment with a
-        :class:`~ansys.materials.manager.integrations.granta_mi.Connection`
+        connection
         from :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production`,
-        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.test`, or
-        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.at`. See
+        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.preview`, or
+        :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.on_premises`. See
         :ref:`ref_grantami`.
 
         Parameters
         ----------
-        granta_mi_url : str | None
-            Base URL of a hosted or custom Granta MI instance. Equivalent to
-            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
             The package name used to define which material models are exported from
             Granta MI.
-        connection : Connection | None
+        connection : CloudConnection | OnPremisesConnection
             Connection builder from
             :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
             Use this to configure authentication, HTTP session settings, login timeout,
@@ -381,12 +380,9 @@ class MaterialManager:
         ------
         ImportError
             If the required Granta MI client dependencies are not installed.
-        ValueError
-            If neither ``connection`` nor ``granta_mi_url`` is supplied.
         """
         manager = cls()
         manager.read_from_granta_material_picker(
-            granta_mi_url=granta_mi_url,
             connection=connection,
             package_name=package_name,
         )
@@ -394,9 +390,8 @@ class MaterialManager:
 
     def read_from_granta_material_picker(
         self,
-        granta_mi_url: str | None = None,
+        connection: CloudConnection | OnPremisesConnection,
         package_name: str | None = None,
-        connection: Connection | None = None,
     ) -> None:
         """
         Fetch materials from Granta MI and add them to the library.
@@ -410,13 +405,10 @@ class MaterialManager:
 
         Parameters
         ----------
-        granta_mi_url : str | None
-            Base URL of a hosted or custom Granta MI instance. Equivalent to
-            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
             The package name used to define which material models are exported from
             Granta MI.
-        connection : Connection | None
+        connection : CloudConnection | OnPremisesConnection
             Connection builder from
             :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
 
@@ -424,24 +416,17 @@ class MaterialManager:
         ------
         ImportError
             If the required Granta MI client dependencies are not installed.
-        ValueError
-            If neither ``connection`` nor ``granta_mi_url`` is supplied.
         """
         import webbrowser
 
         from ansys.materials.manager.integrations.granta_mi._connection import (
             configure_picker_builder,
-            resolve_connected_materials,
         )
         from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
             GrantaMaterialReader,
         )
 
-        deployment = resolve_connected_materials(
-            connection=connection,
-            granta_mi_url=granta_mi_url,
-        )
-        picker = configure_picker_builder(deployment, package_name=package_name)
+        picker = configure_picker_builder(connection, package_name=package_name)
 
         with picker.connect() as client:
             picker_url = client.selection_url
@@ -462,12 +447,11 @@ class MaterialManager:
         *,
         database_key: str,
         record_history_guids: str | Sequence[str],
-        granta_mi_url: str | None = None,
+        connection: OnPremisesConnection,
         package_name: str | None = "ALL",
         unit_system: str | None = None,
         mmd_ids: list[str] | None = None,
         use_absolute_units: bool | None = None,
-        connection: Connection | None = None,
     ) -> MaterialManager:
         """
         Create a :class:`MaterialManager` populated from a direct MMS export.
@@ -485,9 +469,6 @@ class MaterialManager:
             MI database key, e.g. ``"MI_JAHM"``.
         record_history_guids : str | Sequence[str]
             Record history GUID(s) to export.
-        granta_mi_url : str | None
-            Base URL of a hosted or custom Granta MI instance. Equivalent to
-            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
             Analysis package filter (``MMS-Package`` header), e.g. ``"Workbench"``.
             Defaults to ``"ALL"``. Pass ``None`` for unrestricted models only.
@@ -497,7 +478,7 @@ class MaterialManager:
             Restrict export to specific material model definition IDs.
         use_absolute_units : bool, optional
             Request absolute unit values where supported.
-        connection : Connection | None
+        connection : OnPremisesConnection
             Connection builder from
             :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
             Use this to configure authentication, HTTP session settings, login timeout,
@@ -510,12 +491,11 @@ class MaterialManager:
 
         Raises
         ------
-        ValueError
-            If neither ``connection`` nor ``granta_mi_url`` is supplied.
+        TypeError
+            If the connection is not an on-premises connection.
         """
         manager = cls()
         manager.read_from_granta_mms(
-            granta_mi_url=granta_mi_url,
             connection=connection,
             database_key=database_key,
             record_history_guids=record_history_guids,
@@ -530,12 +510,12 @@ class MaterialManager:
         self,
         database_key: str,
         record_history_guids: str | Sequence[str],
-        granta_mi_url: str | None = None,
+        *,
+        connection: OnPremisesConnection,
         package_name: str | None = "ALL",
         unit_system: str | None = None,
         mmd_ids: list[str] | None = None,
         use_absolute_units: bool | None = None,
-        connection: Connection | None = None,
     ) -> None:
         """
         Export materials from the Material Model Service and add them to the library.
@@ -550,9 +530,6 @@ class MaterialManager:
             MI database key, e.g. ``"MI_JAHM"``.
         record_history_guids : str | Sequence[str]
             Record history GUID(s) to export.
-        granta_mi_url : str | None
-            Base URL of a hosted or custom Granta MI instance. Equivalent to
-            ``ConnectedMaterials.at(granta_mi_url)``. Omit when ``connection`` is supplied.
         package_name : str, optional
             Analysis package filter (``MMS-Package`` header). Defaults to ``"ALL"``.
             Pass ``None`` for unrestricted models only.
@@ -562,28 +539,23 @@ class MaterialManager:
             Restrict export to specific material model definition IDs.
         use_absolute_units : bool, optional
             Request absolute unit values where supported.
-        connection : Connection | None
+        connection : OnPremisesConnection
             Connection builder from
             :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
 
         Raises
         ------
-        ValueError
-            If neither ``connection`` nor ``granta_mi_url`` is supplied.
+        TypeError
+            If the connection is not an on-premises connection.
         """
         from ansys.materials.manager.integrations.granta_mi._connection import (
             configure_mms_builder,
-            resolve_connected_materials,
         )
         from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
             GrantaMaterialReader,
         )
 
-        deployment = resolve_connected_materials(
-            connection=connection,
-            granta_mi_url=granta_mi_url,
-        )
-        mms = configure_mms_builder(deployment)
+        mms = configure_mms_builder(connection)
 
         with mms.connect() as client:
             raw_data = client.export_models(

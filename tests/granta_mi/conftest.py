@@ -43,7 +43,7 @@ def pytest_collection_modifyitems(items):
 
 _CONNECT_PATH = (
     "ansys.materials.manager.integrations.granta_mi.granta_session_client."
-    "GrantaPickerClient._connect"
+    "GrantaPickerClient._connect_via_connection"
 )
 
 

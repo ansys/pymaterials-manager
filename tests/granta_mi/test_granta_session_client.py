@@ -33,6 +33,7 @@ from ansys.grantami.integrationcore_openapi.integration.models import (
 from ansys.openapi.common import ApiException, Unset
 import pytest
 
+from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
 from ansys.materials.manager.integrations.granta_mi.granta_session_client import GrantaPickerClient
 
@@ -54,7 +55,7 @@ def test_create_session_posts_and_stores_id(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-001")
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     assert client._session_id == "session-001"
@@ -70,7 +71,7 @@ def test_create_session_raises_on_missing_id(mock_api_client):
         expires_at=datetime(2099, 1, 1, tzinfo=UTC),
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     with pytest.raises(GrantaMIError):
         client.create_session()
 
@@ -80,7 +81,7 @@ def test_create_session_raises_if_session_already_exists(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-dup")
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     with pytest.raises(ValueError, match="session already exists"):
@@ -92,16 +93,16 @@ def test_selection_url_contains_session_id(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("my-session-xyz")
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     url = client.selection_url
-    assert url == f"{BASE_URL}/grantami/#/granta-material-picker?sessionId=my-session-xyz"
+    assert url == f"{BASE_URL}/grantami/#/connected-materials?sessionId=my-session-xyz"
 
 
 def test_selection_url_raises_without_session(mock_api_client):
     """selection_url should raise ValueError before create_session is called."""
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     with pytest.raises(ValueError, match="Session has not been initialized"):
         _ = client.selection_url
 
@@ -110,7 +111,7 @@ def test_custom_selection_path(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-abc")
 
-    client = GrantaPickerClient(BASE_URL, selection_path="/custom/picker")
+    client = GrantaPickerClient(ConnectedMaterials.production(), selection_path="/custom/picker")
     client.create_session()
 
     assert client.selection_url == f"{BASE_URL}/custom/picker?sessionId=session-abc"
@@ -121,13 +122,13 @@ def test_custom_integration_api_url():
     mock_api = MagicMock()
     mock_client = MagicMock()
     with patch(
-        "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_grantami_api",
+        "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_service_api",
         return_value=(mock_api, mock_client),
     ) as mock_connect:
-        client = GrantaPickerClient(BASE_URL, integration_api_url=custom_url)
+        client = GrantaPickerClient(ConnectedMaterials.production(), integration_api_url=custom_url)
         client.create_session()
 
-    assert mock_connect.call_args.args[0] == custom_url
+    assert mock_connect.call_args.args[1] == custom_url
 
 
 def test_fetch_data_returns_model_export_response(mock_api_client):
@@ -137,7 +138,7 @@ def test_fetch_data_returns_model_export_response(mock_api_client):
     inner = minimal_json(name="Steel", models=[])
     mock_api.sessions_uid_data_get.return_value = SequencedData(id=1, value=json.dumps(inner))
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
     result = client.fetch_data()
 
@@ -148,7 +149,7 @@ def test_fetch_data_returns_model_export_response(mock_api_client):
 
 def test_fetch_data_raises_without_session(mock_api_client):
     """fetch_data should raise ValueError when no session has been created."""
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     with pytest.raises(ValueError, match="Session has not been initialized"):
         client.fetch_data()
 
@@ -163,7 +164,7 @@ def test_fetch_data_polls_on_204_then_returns_data(mock_api_client):
         SequencedData(id=1, value=json.dumps(inner)),
     ]
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
     result = client.fetch_data(timeout=300.0)
 
@@ -178,7 +179,7 @@ def test_fetch_data_raises_granta_mi_error_on_timeout(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-timeout")
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     with pytest.raises(GrantaMIError, match="Timed out"):
@@ -191,7 +192,7 @@ def test_fetch_data_polls_then_times_out(mock_api_client):
     mock_api.sessions_post.return_value = _session("session-poll-to")
     mock_api.sessions_uid_data_get.return_value = None
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     _times = iter([0.0, 0.0, 999.0])
@@ -211,7 +212,7 @@ def test_fetch_data_api_exception_on_read_timeout_raises_granta_mi_error(mock_ap
         status_code=408, reason_phrase="timed out"
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     with pytest.raises(GrantaMIError, match="Timed out"):
@@ -224,7 +225,7 @@ def test_fetch_data_malformed_json_raises_granta_mi_error(mock_api_client):
     mock_api.sessions_post.return_value = _session("session-json")
     mock_api.sessions_uid_data_get.return_value = SequencedData(id=1, value="not valid json {{{{")
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     with pytest.raises(GrantaMIError, match="could not be parsed as JSON"):
@@ -237,7 +238,7 @@ def test_delete_session_calls_delete_and_clears_id(mock_api_client):
     mock_api.sessions_post.return_value = _session("session-004")
     mock_api.sessions_uid_delete.return_value = None
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
     client.delete_session()
 
@@ -251,7 +252,7 @@ def test_context_manager_creates_and_deletes_session(mock_api_client):
     mock_api.sessions_post.return_value = _session("session-005")
     mock_api.sessions_uid_delete.return_value = None
 
-    with GrantaPickerClient(BASE_URL) as client:
+    with GrantaPickerClient(ConnectedMaterials.production()) as client:
         assert client._session_id == "session-005"
 
     assert client._session_id is None
@@ -266,7 +267,7 @@ def test_context_manager_raises_when_session_creation_fails(mock_api_client):
     )
 
     with pytest.raises(GrantaMIError):
-        with GrantaPickerClient(BASE_URL):
+        with GrantaPickerClient(ConnectedMaterials.production()):
             pass  # pragma: no cover
 
 
@@ -300,7 +301,7 @@ def test_context_manager_closes_client_when_delete_raises(mock_api_client):
         status_code=500, reason_phrase="delete failed"
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     with pytest.raises(GrantaMIError):
@@ -318,7 +319,7 @@ def test_delete_session_retains_id_when_server_returns_error(mock_api_client):
         status_code=500, reason_phrase="server error"
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     with pytest.raises(GrantaMIError) as exc_info:
@@ -333,7 +334,7 @@ def test_create_session_without_package_omits_package_name(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-no-pkg")
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
 
     body = mock_api.sessions_post.call_args.kwargs["body"]
@@ -345,7 +346,7 @@ def test_create_session_with_package_includes_package_name(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-pkg")
 
-    client = GrantaPickerClient(BASE_URL, package_name="Workbench")
+    client = GrantaPickerClient(ConnectedMaterials.production(), package_name="Workbench")
     client.create_session()
 
     body = mock_api.sessions_post.call_args.kwargs["body"]
@@ -358,33 +359,33 @@ def test_context_manager_uses_instance_package_name(mock_api_client):
     mock_api.sessions_post.return_value = _session("session-cm-pkg")
     mock_api.sessions_uid_delete.return_value = None
 
-    with GrantaPickerClient(BASE_URL, package_name="Workbench"):
+    with GrantaPickerClient(ConnectedMaterials.production(), package_name="Workbench"):
         pass
 
     body = mock_api.sessions_post.call_args.kwargs["body"]
     assert body.settings.package_name == "Workbench"
 
 
-def test_connect_passes_resolved_oidc_config():
-    """_connect should pass the resolved OIDC config, not the unset instance attribute."""
+def test_connect_passes_cloud_connection():
+    """The service receives the connection carrying the cloud OIDC preset."""
     from ansys.materials.manager.integrations.granta_mi._grantami_auth import AnsysIDProduction
 
     with patch(
-        "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_grantami_api",
+        "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_service_api",
         return_value=(MagicMock(), MagicMock()),
     ) as mock_connect:
-        client = GrantaPickerClient("https://grantamaterials.ansys.com")
+        client = GrantaPickerClient(ConnectedMaterials.production())
         client.create_session()
-    assert mock_connect.call_args.args[2] is AnsysIDProduction
+    assert mock_connect.call_args.args[0]._oidc_preset is AnsysIDProduction
 
 
 def test_connect_failure_raises_granta_mi_error():
     """_connect should raise GrantaMIError when OIDC authorization fails."""
     with patch(
-        "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_grantami_api",
+        "ansys.materials.manager.integrations.granta_mi.granta_session_client.connect_service_api",
         side_effect=GrantaMIError("Authentication failed: no token"),
     ):
-        client = GrantaPickerClient(BASE_URL)
+        client = GrantaPickerClient(ConnectedMaterials.production())
         with pytest.raises(GrantaMIError, match="Authentication failed"):
             client.create_session()
 
@@ -395,7 +396,7 @@ def test_create_session_http_error_raises_granta_mi_error(mock_api_client):
         error=HttpErrorError(code="500", message="create failed")
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     with pytest.raises(GrantaMIError, match="Integration Service returned an error"):
         client.create_session()
 
@@ -407,7 +408,7 @@ def test_fetch_data_http_error_raises_granta_mi_error(mock_api_client):
         error=HttpErrorError(code="500", message="poll failed")
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
     with pytest.raises(GrantaMIError, match="Integration Service returned an error"):
         client.fetch_data(timeout=60.0)
@@ -422,14 +423,14 @@ def test_fetch_data_non_sequenced_data_raises_granta_mi_error(mock_api_client):
         expires_at=datetime(2099, 1, 1, tzinfo=UTC),
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
     with pytest.raises(GrantaMIError, match="could not be interpreted as session data"):
         client.fetch_data(timeout=60.0)
 
 
 def test_delete_session_without_session_raises_value_error(mock_api_client):
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     with pytest.raises(ValueError, match="Session has not been initialized"):
         client.delete_session()
 
@@ -441,7 +442,7 @@ def test_delete_session_http_error_raises_granta_mi_error(mock_api_client):
         error=HttpErrorError(code="500", message="delete failed")
     )
 
-    client = GrantaPickerClient(BASE_URL)
+    client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
     with pytest.raises(GrantaMIError, match="Integration Service returned an error"):
         client.delete_session()

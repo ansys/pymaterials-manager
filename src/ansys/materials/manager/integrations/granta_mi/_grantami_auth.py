@@ -25,11 +25,11 @@
 Two pre-built :class:`~ansys.openapi.common.OIDCConfiguration` instances are provided:
 
 * :data:`AnsysIDProduction` — Ansys ID production environment.
-* :data:`AnsysIDDevelopment` — Ansys ID development / staging environment.
+* :data:`AnsysIDPreview` — Ansys ID preview environment.
 
 Hosted Granta MI base URLs are registered on :class:`GrantaMIEnvironment`. Prefer
 :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` factory methods
-(``ConnectedMaterials.production()``, ``ConnectedMaterials.test()``) rather than passing
+(``ConnectedMaterials.production()``, ``ConnectedMaterials.preview()``) rather than passing
 environment selectors into client constructors.
 """
 
@@ -40,11 +40,9 @@ from ansys.openapi.common import OIDCConfiguration
 
 _logger = logging.getLogger(__name__)
 
-_ANSYSID_PRODUCTION_AUTHORITY = (
-    "https://ansysaccount.b2clogin.com/ansysaccount.onmicrosoft.com/B2C_1A_ANSYSID_SIGNUP_SIGNIN"
-)
-_ANSYSID_DEVELOPMENT_AUTHORITY = (
-    "https://a365dev.b2clogin.com/a365dev.onmicrosoft.com/B2C_1A_ANSYSID_SIGNUP_SIGNIN"
+_ANSYSID_PRODUCTION_AUTHORITY = "https://ansysaccount.b2clogin.com/tfp/ansysaccount.onmicrosoft.com/B2C_1A_ANSYSID_SIGNUP_SIGNIN"
+_ANSYSID_PREVIEW_AUTHORITY = (
+    "https://a365uat.synopsys.com/tfp/a365uat.onmicrosoft.com/B2C_1A_ANSYSID_SIGNUP_SIGNIN"
 )
 
 
@@ -68,13 +66,13 @@ AnsysIDProduction = OIDCConfiguration(
 )
 """OIDC configuration targeting the Ansys ID production environment."""
 
-AnsysIDDevelopment = OIDCConfiguration(
-    client_id="63377600-f6ce-4c19-9c0e-a7278d7bde8c",
-    well_known_url=_b2c_well_known_url(_ANSYSID_DEVELOPMENT_AUTHORITY),
-    scopes=["https://a365dev.onmicrosoft.com/AnsysID/Authentication"],
+AnsysIDPreview = OIDCConfiguration(
+    client_id="01e4d628-3254-4545-a4a3-f4db84d44361",
+    well_known_url=_b2c_well_known_url(_ANSYSID_PREVIEW_AUTHORITY),
+    scopes=["https://a365uat.synopsys.com/AnsysID/Authentication"],
     redirect_uri_port=32284,
 )
-"""OIDC configuration targeting the Ansys ID development / staging environment."""
+"""OIDC configuration targeting the Ansys ID preview environment."""
 
 
 class GrantaMIEnvironment(StrEnum):
@@ -83,17 +81,13 @@ class GrantaMIEnvironment(StrEnum):
     PRODUCTION = "https://grantamaterials.ansys.com"
     """Ansys cloud production Granta MI."""
 
-    TEST = "https://test-grantami.awsansys7np.onscale.com"
-    """Ansys cloud test / staging Granta MI."""
-
-    DEV = "https://dev-grantami.awsansys7np.onscale.com"
-    """Ansys cloud development Granta MI."""
+    PREVIEW = "https://test-grantami.awsansys7np.onscale.com"
+    """Ansys cloud preview Granta MI."""
 
 
 _URL_CONFIG_MAP: dict[str, OIDCConfiguration] = {
     GrantaMIEnvironment.PRODUCTION.value.casefold(): AnsysIDProduction,
-    GrantaMIEnvironment.TEST.value.casefold(): AnsysIDDevelopment,
-    GrantaMIEnvironment.DEV.value.casefold(): AnsysIDDevelopment,
+    GrantaMIEnvironment.PREVIEW.value.casefold(): AnsysIDPreview,
 }
 
 
@@ -128,7 +122,7 @@ def get_oidc_config_for_url(url: str) -> OIDCConfiguration:
         raise ValueError(
             f"No default OIDC configuration is registered for {url!r}. "
             f"Known hosted environments: {known}. "
-            f"Pass an explicit 'oidc_config' to use a custom configuration."
+            "For other servers use ConnectedMaterials.on_premises() and configure authentication."
         )
     _logger.debug("Resolved OIDC config for %r.", url.strip().rstrip("/"))
     return config
@@ -158,7 +152,7 @@ def resolve_oidc_configuration(
     ------
     ValueError
         If ``oidc_config`` is ``None`` and ``base_url`` has no hosted preset. The error
-        message mentions ``Connection.with_oidc``.
+        message explains how to configure on-premises authentication.
     """
     if oidc_config is not None:
         return oidc_config
@@ -167,6 +161,6 @@ def resolve_oidc_configuration(
     except ValueError as exc:
         raise ValueError(
             f"No default OIDC configuration is registered for {base_url!r}. "
-            "Configure authentication with Connection.with_oidc(), with_autologon(), "
-            "or with_credentials(), or pass an explicit OIDCConfiguration to the client."
+            "Configure authentication on an on-premises connection using with_oidc(), "
+            "with_autologon(), or with_credentials()."
         ) from exc

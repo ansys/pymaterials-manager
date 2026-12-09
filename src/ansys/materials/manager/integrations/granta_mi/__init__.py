@@ -25,7 +25,9 @@ Granta MI Connected Materials integration.
 
 Public clients:
 
-- :class:`ConnectedMaterials` — factory for hosted and custom deployments (preferred entry point)
+- :class:`ConnectedMaterials` — factory for cloud and on-premises deployments
+- :class:`CloudConnection` — picker access for hosted deployments
+- :class:`OnPremisesConnection` — picker and MMS access for on-premises deployments
 - :class:`GrantaPickerClient` — Material Picker via the Integration Service
 - :class:`GrantaMmsClient` — direct export via the Material Model Service
 - :class:`GrantaMaterialReader` — converts export payloads to :class:`~.Material` objects
@@ -73,16 +75,18 @@ __all__ = [
     "DEFAULT_INTEGRATION_API_PATH",
     "DEFAULT_MATERIAL_PICKER_PATH",
     "DEFAULT_MMS_API_PATH",
+    "CloudConnection",
     "ConnectedMaterials",
-    "Connection",
     "GrantaMaterialReader",
     "GrantaMmsClient",
     "GrantaPickerClient",
+    "OnPremisesConnection",
 ]
 
 _LAZY_IMPORTS: dict[str, tuple[str, str]] = {
     "ConnectedMaterials": ("_connection", "ConnectedMaterials"),
-    "Connection": ("_connection", "Connection"),
+    "CloudConnection": ("_connection", "CloudConnection"),
+    "OnPremisesConnection": ("_connection", "OnPremisesConnection"),
     "DEFAULT_INTEGRATION_API_PATH": ("_grantami_urls", "DEFAULT_INTEGRATION_API_PATH"),
     "DEFAULT_MATERIAL_PICKER_PATH": ("_grantami_urls", "DEFAULT_MATERIAL_PICKER_PATH"),
     "DEFAULT_MMS_API_PATH": ("_grantami_urls", "DEFAULT_MMS_API_PATH"),

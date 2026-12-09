@@ -30,6 +30,7 @@ from ansys.openapi.common import ApiClientFactory, OIDCConfiguration, SessionCon
 
 from ._grantami_auth import GrantaMIEnvironment, get_oidc_config_for_url
 from ._grantami_connect import prepare_session_configuration
+from ._grantami_urls import DEFAULT_MMS_API_PATH
 
 if TYPE_CHECKING:
     from .granta_mms_client import GrantaMmsClient
@@ -38,39 +39,11 @@ if TYPE_CHECKING:
 AUTH_PATH = "/Health/v2.svc"
 _ON_PREMISES_SERVICE_LAYER_PATH = "/mi_servicelayer"
 _ON_PREMISES_INTEGRATION_API_PATH = "/mi_servicelayer/Proxy/v1.svc/integration-service/api/v1"
-_ON_PREMISES_MMS_API_PATH = "/mi_servicelayer/Proxy/v1.svc/mms"
 _ON_PREMISES_SELECTION_PATH = "/grantami/#/explore"
 
 
-class Connection(ApiClientFactory):
-    """
-    Configure authentication for a Granta MI Connected Materials deployment.
-
-    This class subclasses :class:`~ansys.openapi.common.ApiClientFactory` and follows the same
-    pattern as other PyGranta libraries such as ``grantami-recordlists``. Chain an authentication
-    method, then call :meth:`picker` or :meth:`mms` to obtain a service client.
-
-    Examples
-    --------
-    On-premises Service Layer with Windows integrated authentication::
-
-        connection = (
-            ConnectedMaterials.on_premises("http://my_mi_server")
-            .with_autologon()
-        )
-        with connection.picker(package_name="Workbench").connect() as client:
-            ...
-
-    On-premises with explicit credentials::
-
-        connection = (
-            ConnectedMaterials.on_premises("http://my_mi_server")
-            .with_credentials("username", "password")
-        )
-
-    Hosted Ansys cloud deployments use :meth:`ConnectedMaterials.production` or
-    :meth:`ConnectedMaterials.test`, which apply the built-in OIDC presets automatically.
-    """
+class _Connection:
+    """Share authentication and picker configuration between deployment types."""
 
     def __init__(
         self,
@@ -87,14 +60,12 @@ class Connection(ApiClientFactory):
         self._mms_api_path: str | None = None
         self._selection_path: str | None = None
         auth_url = f"{(auth_base_url or self._base_url).strip().rstrip('/')}{AUTH_PATH}"
-        super().__init__(auth_url, prepare_session_configuration(session_configuration))
-
-    @classmethod
-    def _for_hosted_environment(cls, environment: GrantaMIEnvironment) -> Connection:
-        base_url = environment.value.rstrip("/")
-        connection = cls(base_url)
-        connection._oidc_preset = get_oidc_config_for_url(base_url)
-        return connection
+        settings = prepare_session_configuration(session_configuration)
+        if isinstance(self, ApiClientFactory):
+            ApiClientFactory.__init__(self, auth_url, settings)
+            self._factory = self
+        else:
+            self._factory = ApiClientFactory(auth_url, settings)
 
     @property
     def base_url(self) -> str:
@@ -118,7 +89,7 @@ class Connection(ApiClientFactory):
         SessionConfiguration
             Session settings.
         """
-        return self._session_configuration
+        return self._factory._session_configuration
 
     def with_login_timeout(self, login_timeout: int) -> Self:
         """
@@ -143,6 +114,47 @@ class Connection(ApiClientFactory):
         """
         return GrantaPickerClientBuilder(self, package_name=package_name)
 
+
+class CloudConnection(_Connection):
+    """Connection to a hosted Granta MI deployment, supporting the Material Picker."""
+
+    def __init__(self, environment: GrantaMIEnvironment) -> None:
+        """Configure the hosted URL and its OIDC preset."""
+        super().__init__(environment.value)
+        self._oidc_preset = get_oidc_config_for_url(self.base_url)
+
+
+class OnPremisesConnection(_Connection, ApiClientFactory):
+    """Connection to an on-premises deployment, supporting the picker and MMS."""
+
+    def __init__(
+        self,
+        base_url: str,
+        *,
+        auth_base_url: str | None = None,
+        session_configuration: SessionConfiguration | None = None,
+    ) -> None:
+        """
+        Configure the on-premises Service Layer routes.
+
+        Raises
+        ------
+        ValueError
+            If the server root is a known hosted cloud deployment.
+        """
+        base_url = base_url.strip().rstrip("/")
+        cloud_urls = {environment.value.casefold() for environment in GrantaMIEnvironment}
+        if base_url.casefold() in cloud_urls:
+            raise ValueError("A hosted cloud URL cannot be used as an on-premises server.")
+        super().__init__(
+            base_url,
+            session_configuration,
+            auth_base_url=auth_base_url or f"{base_url}{_ON_PREMISES_SERVICE_LAYER_PATH}",
+        )
+        self._integration_api_path = _ON_PREMISES_INTEGRATION_API_PATH
+        self._mms_api_path = DEFAULT_MMS_API_PATH
+        self._selection_path = _ON_PREMISES_SELECTION_PATH
+
     def mms(self) -> GrantaMmsClientBuilder:
         """
         Return a builder for the Material Model Service export API.
@@ -159,69 +171,33 @@ class ConnectedMaterials:
     """
     Entry point for connecting to Granta MI Connected Materials deployments.
 
-    Use :meth:`production` or :meth:`test` for hosted Ansys cloud instances,
-    :meth:`on_premises` for an on-premises server, or :meth:`at` for a custom
-    base URL. Chain service-specific builders to obtain a client.
+    Use :meth:`production` or :meth:`preview` for hosted Ansys cloud instances,
+    or :meth:`on_premises` for an on-premises server.
     """
 
     @staticmethod
-    def production() -> Connection:
+    def production() -> CloudConnection:
         """
         Configure a connection to the Ansys cloud production Granta MI instance.
 
         Returns
         -------
-        Connection
+        CloudConnection
             Connection builder.
         """
-        return Connection._for_hosted_environment(GrantaMIEnvironment.PRODUCTION)
+        return CloudConnection(GrantaMIEnvironment.PRODUCTION)
 
     @staticmethod
-    def test() -> Connection:
+    def preview() -> CloudConnection:
         """
-        Configure a connection to the Ansys cloud test Granta MI instance.
+        Configure a connection to the Ansys cloud preview Granta MI instance.
 
         Returns
         -------
-        Connection
+        CloudConnection
             Connection builder.
         """
-        return Connection._for_hosted_environment(GrantaMIEnvironment.TEST)
-
-    @staticmethod
-    def dev() -> Connection:
-        """
-        Configure a connection to the Ansys cloud dev Granta MI instance.
-
-        Returns
-        -------
-        Connection
-            Connection builder.
-        """
-        return Connection._for_hosted_environment(GrantaMIEnvironment.DEV)
-
-    @staticmethod
-    def at(base_url: str) -> Connection:
-        """
-        Configure a connection to a custom Granta MI base URL.
-
-        Parameters
-        ----------
-        base_url : str
-            Granta MI instance base URL (for example ``"http://my_mi_server"``).
-            Uses the cloud-style service and selection paths unless overridden.
-            For an on-premises server, use :meth:`on_premises` instead. Configure authentication
-            with the inherited :class:`~ansys.openapi.common.ApiClientFactory` methods such as
-            :meth:`~ansys.openapi.common.ApiClientFactory.with_autologon`,
-            :meth:`~ansys.openapi.common.ApiClientFactory.with_credentials`, or
-            :meth:`~ansys.openapi.common.ApiClientFactory.with_oidc`.
-
-        Returns
-        -------
-        Connection
-            Connection builder.
-        """
-        return Connection(base_url)
+        return CloudConnection(GrantaMIEnvironment.PREVIEW)
 
     @staticmethod
     def on_premises(
@@ -229,7 +205,7 @@ class ConnectedMaterials:
         *,
         auth_base_url: str | None = None,
         session_configuration: SessionConfiguration | None = None,
-    ) -> Connection:
+    ) -> OnPremisesConnection:
         """
         Configure an on-premises Granta MI deployment.
 
@@ -239,60 +215,18 @@ class ConnectedMaterials:
 
         Returns
         -------
-        Connection
+        OnPremisesConnection
             Connection builder configured for on-premises routes.
         """
-        base_url = base_url.strip().rstrip("/")
-        connection = Connection(
+        return OnPremisesConnection(
             base_url,
-            session_configuration,
-            auth_base_url=auth_base_url or f"{base_url}{_ON_PREMISES_SERVICE_LAYER_PATH}",
+            session_configuration=session_configuration,
+            auth_base_url=auth_base_url,
         )
-        connection._integration_api_path = _ON_PREMISES_INTEGRATION_API_PATH
-        connection._mms_api_path = _ON_PREMISES_MMS_API_PATH
-        connection._selection_path = _ON_PREMISES_SELECTION_PATH
-        return connection
-
-
-def resolve_connected_materials(
-    *,
-    connection: Connection | None = None,
-    granta_mi_url: str | None = None,
-) -> Connection:
-    """
-    Resolve a :class:`Connection` from a factory instance or base URL.
-
-    Parameters
-    ----------
-    connection : Connection | None
-        builder returned from :meth:`ConnectedMaterials.production`,
-        :meth:`ConnectedMaterials.test`, :meth:`ConnectedMaterials.on_premises`,
-        or :meth:`ConnectedMaterials.at`.
-    granta_mi_url : str | None
-        Alternative to ``connection`` when only the base URL is known. Equivalent to
-        :meth:`ConnectedMaterials.at`.
-
-    Returns
-    -------
-    Connection
-        Builder ready for :meth:`Connection.picker` or :meth:`Connection.mms`.
-
-    Raises
-    ------
-    ValueError
-        If both or neither of ``connection`` and ``granta_mi_url`` are supplied.
-    """
-    if connection is not None and granta_mi_url is not None:
-        raise ValueError("Pass either connection or granta_mi_url, not both.")
-    if connection is None:
-        if granta_mi_url is None:
-            raise ValueError("Either connection or granta_mi_url is required.")
-        connection = ConnectedMaterials.at(granta_mi_url)
-    return connection
 
 
 def configure_picker_builder(
-    connection: Connection,
+    connection: CloudConnection | OnPremisesConnection,
     *,
     package_name: str | None = None,
     integration_api_path: str | None = None,
@@ -318,7 +252,7 @@ def configure_picker_builder(
 
 
 def configure_mms_builder(
-    connection: Connection,
+    connection: OnPremisesConnection,
     *,
     mms_api_path: str | None = None,
     mms_api_url: str | None = None,
@@ -330,7 +264,16 @@ def configure_mms_builder(
     -------
     GrantaMmsClientBuilder
         Configured MMS builder.
+
+    Raises
+    ------
+    TypeError
+        If the connection is not an on-premises connection.
     """
+    if not isinstance(connection, OnPremisesConnection):
+        raise TypeError(
+            "Direct MMS access requires an on-premises connection; use the picker for cloud."
+        )
     mms = connection.mms()
     if mms_api_path is not None:
         mms = mms.with_mms_api_path(mms_api_path)
@@ -342,7 +285,7 @@ def configure_mms_builder(
 class GrantaPickerClientBuilder:
     """Configure and create a :class:`~.granta_session_client.GrantaPickerClient`."""
 
-    def __init__(self, parent: Connection, package_name: str | None = None) -> None:
+    def __init__(self, parent: _Connection, package_name: str | None = None) -> None:
         """Initialize a Material Picker client builder for the given connection."""
         self._parent = parent
         self._package_name = package_name
@@ -406,12 +349,18 @@ class GrantaPickerClientBuilder:
         -------
         GrantaPickerClient
             Connected client with a server session ready for the Material Picker UI.
+
+        Raises
+        ------
+        TypeError
+            If the builder has an invalid deployment connection.
         """
         from .granta_session_client import GrantaPickerClient
 
         parent = self._parent
+        if not isinstance(parent, (CloudConnection, OnPremisesConnection)):
+            raise TypeError("A cloud or on-premises connection is required.")
         client = GrantaPickerClient(
-            base_url=parent.base_url,
             package_name=self._package_name,
             connection=parent,
             integration_api_path=self._integration_api_path,
@@ -425,7 +374,7 @@ class GrantaPickerClientBuilder:
 class GrantaMmsClientBuilder:
     """Configure and create a :class:`~.granta_mms_client.GrantaMmsClient`."""
 
-    def __init__(self, parent: Connection) -> None:
+    def __init__(self, parent: OnPremisesConnection) -> None:
         """Initialize an MMS client builder for the given connection."""
         self._parent = parent
         self._mms_api_path: str | None = parent._mms_api_path
@@ -457,18 +406,17 @@ class GrantaMmsClientBuilder:
 
     def connect(self) -> GrantaMmsClient:
         """
-        Create an authenticated MMS client.
+        Create an MMS client. Authentication occurs on the first export.
 
         Returns
         -------
         GrantaMmsClient
-            Connected client ready to export material models.
+            Client ready to export material models.
         """
         from .granta_mms_client import GrantaMmsClient
 
         parent = self._parent
         return GrantaMmsClient(
-            base_url=parent.base_url,
             connection=parent,
             mms_api_path=self._mms_api_path,
             mms_api_url=self._mms_api_url,

@@ -43,7 +43,7 @@ import requests
 from ._exceptions import GrantaMIError
 
 if TYPE_CHECKING:
-    from ._connection import Connection
+    from ._connection import CloudConnection, OnPremisesConnection
 
 _logger = logging.getLogger(__name__)
 
@@ -102,20 +102,20 @@ def _verify_api_reachable(api_client: ApiClient, api_url: str) -> None:
 
 
 def _ensure_connection_authenticated(
-    connection: Connection,
+    connection: CloudConnection | OnPremisesConnection,
     service_api_url: str,
     session_configuration: SessionConfiguration,
     login_timeout: int,
 ) -> None:
-    if connection._configured:
+    if connection._factory._configured:
         return
     if connection._oidc_preset is not None:
         factory = ApiClientFactory(service_api_url, session_configuration)
         factory.with_oidc(oidc_configuration=connection._oidc_preset).authorize(
             login_timeout=login_timeout
         )
-        connection._session = factory._session
-        connection._configured = True
+        connection._factory._session = factory._session
+        connection._factory._configured = True
         return
     raise GrantaMIError(
         "Authentication is not configured. Call with_autologon(), with_credentials(), "
@@ -124,7 +124,7 @@ def _ensure_connection_authenticated(
 
 
 def connect_service_api(
-    connection: Connection,
+    connection: CloudConnection | OnPremisesConnection,
     service_api_url: str,
     models_module: ModuleType,
     api_factory: Callable[[ApiClient], ApiClientT],
@@ -134,11 +134,11 @@ def connect_service_api(
     minimum_request_timeout: int | None = None,
 ) -> tuple[ApiClientT, ApiClient]:
     """
-    Authenticate using a :class:`~._connection.Connection` and return a service API client.
+    Authenticate using a deployment connection and return a service API client.
 
     Parameters
     ----------
-    connection : Connection
+    connection : CloudConnection | OnPremisesConnection
         Configured Granta MI connection builder.
     service_api_url : str
         Service API base URL.
@@ -166,7 +166,7 @@ def connect_service_api(
     session_configuration = prepare_session_configuration(
         copy(session_configuration)
         if session_configuration is not None
-        else copy(connection._session_configuration)
+        else copy(connection.session_configuration)
     )
     if minimum_request_timeout is not None and session_configuration.request_timeout < (
         minimum_request_timeout
@@ -181,7 +181,7 @@ def connect_service_api(
             login_timeout,
         )
         api_client = ApiClient(
-            connection._session,
+            connection._factory._session,
             service_api_url,
             session_configuration,
         )
@@ -213,9 +213,7 @@ def connect_grantami_api(
     """
     Authenticate with OIDC and return a configured OpenAPI client pair.
 
-    This helper supports direct :class:`~.granta_session_client.GrantaPickerClient` and
-    :class:`~.granta_mms_client.GrantaMmsClient` construction without a
-    :class:`~._connection.Connection` instance.
+    This helper creates a standalone client authenticated with explicit OIDC settings.
 
     Returns
     -------

@@ -36,12 +36,12 @@ from ansys.materials.manager.integrations.granta_mi._grantami_urls import (
     ("base_url", "expected"),
     [
         (
-            "https://grantamaterials.ansys.com",
-            "https://grantamaterials.ansys.com/material-model-service",
+            "https://mi.example.com",
+            "https://mi.example.com/mi_servicelayer/Proxy/v1.svc/mms",
         ),
         (
-            "https://test-grantami.awsansys7np.onscale.com/",
-            "https://test-grantami.awsansys7np.onscale.com/material-model-service",
+            "https://server.example.com/",
+            "https://server.example.com/mi_servicelayer/Proxy/v1.svc/mms",
         ),
     ],
 )
@@ -52,12 +52,12 @@ def test_get_mms_api_url(base_url, expected):
 def test_get_integration_api_url_strips_trailing_slash():
     assert (
         get_integration_api_url("https://grantamaterials.ansys.com/")
-        == "https://grantamaterials.ansys.com/integration-service/api/v1"
+        == "https://grantamaterials.ansys.com/is/api/v1"
     )
 
 
 def test_url_helpers_share_same_host():
-    base = "https://test-grantami.awsansys7np.onscale.com"
+    base = "https://mi.example.com"
     assert get_mms_api_url(base).startswith(base)
     assert get_integration_api_url(base).startswith(base)
 
@@ -102,5 +102,5 @@ def test_resolve_service_api_url_uses_custom_path():
 def test_build_service_api_url_strips_trailing_slash_from_base():
     assert (
         build_service_api_url("https://grantami.example.com/", DEFAULT_MMS_API_PATH)
-        == "https://grantami.example.com/material-model-service"
+        == "https://grantami.example.com/mi_servicelayer/Proxy/v1.svc/mms"
     )

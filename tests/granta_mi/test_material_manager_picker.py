@@ -25,6 +25,7 @@ from unittest.mock import MagicMock, patch
 from ansys.units import Quantity, UnitSystem
 import pytest
 
+from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.material_manager import MaterialManager
 from ansys.materials.manager.models import Density
 from ansys.materials.manager.models.material import Material
@@ -70,7 +71,9 @@ def mock_session_client():
 def test_from_granta_material_picker_returns_material_manager(mock_session_client, mock_reader):
     """from_granta_material_picker should return a MaterialManager instance."""
     with patch("webbrowser.open"):
-        manager = MaterialManager.from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        manager = MaterialManager.from_granta_material_picker(
+            connection=ConnectedMaterials.production()
+        )
 
     assert isinstance(manager, MaterialManager)
 
@@ -78,7 +81,9 @@ def test_from_granta_material_picker_returns_material_manager(mock_session_clien
 def test_from_granta_material_picker_populates_materials(mock_session_client, mock_reader):
     """from_granta_material_picker should populate the manager's material library."""
     with patch("webbrowser.open"):
-        manager = MaterialManager.from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        manager = MaterialManager.from_granta_material_picker(
+            connection=ConnectedMaterials.production()
+        )
 
     assert "Steel" in manager.materials
 
@@ -86,7 +91,7 @@ def test_from_granta_material_picker_populates_materials(mock_session_client, mo
 def test_from_granta_material_picker_opens_browser(mock_session_client, mock_reader):
     """from_granta_material_picker should open the browser with the base server URL."""
     with patch("webbrowser.open") as mock_browser:
-        MaterialManager.from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        MaterialManager.from_granta_material_picker(connection=ConnectedMaterials.production())
 
     mock_browser.assert_called_once()
     url = mock_browser.call_args.args[0]
@@ -103,7 +108,7 @@ def test_read_from_granta_material_picker_adds_to_existing_library(
     manager._materials = {"Aluminium": existing}
 
     with patch("webbrowser.open"):
-        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        manager.read_from_granta_material_picker(connection=ConnectedMaterials.production())
 
     assert "Aluminium" in manager.materials
     assert "Steel" in manager.materials
@@ -117,7 +122,7 @@ def test_read_from_granta_material_picker_assigns_unused_id(mock_session_client,
     }
 
     with patch("webbrowser.open"):
-        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        manager.read_from_granta_material_picker(connection=ConnectedMaterials.production())
 
     assert manager.materials["Steel"].mat_id == 8
     assert manager.materials["Steel"].guid == "guid-1"
@@ -134,7 +139,7 @@ def test_read_from_granta_material_picker_converts_to_manager_unit_system(
     }
 
     with patch("webbrowser.open"):
-        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        manager.read_from_granta_material_picker(connection=ConnectedMaterials.production())
 
     density = manager.materials["Steel"].get_model_by_name("Density").density
     assert density.value[0] == pytest.approx(7850.0)
@@ -152,7 +157,7 @@ def test_read_from_granta_material_picker_disambiguates_name(
     }
 
     with patch("webbrowser.open"):
-        manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        manager.read_from_granta_material_picker(connection=ConnectedMaterials.production())
 
     assert manager.materials["Steel"] is existing
     imported = manager.materials["Steel (guid-1)"]
@@ -166,7 +171,9 @@ def test_read_from_granta_material_picker_returns_none(mock_session_client, mock
     """read_from_granta_material_picker should return None (adds to library in place)."""
     manager = MaterialManager()
     with patch("webbrowser.open"):
-        result = manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+        result = manager.read_from_granta_material_picker(
+            connection=ConnectedMaterials.production()
+        )
 
     assert result is None
 
@@ -179,7 +186,7 @@ def test_read_from_granta_material_picker_propagates_fetch_error(mock_session_cl
     manager = MaterialManager()
     with patch("webbrowser.open"):
         with pytest.raises(GrantaMIError, match="fetch failed"):
-            manager.read_from_granta_material_picker(granta_mi_url=GRANTA_MI_URL)
+            manager.read_from_granta_material_picker(connection=ConnectedMaterials.production())
 
 
 def test_from_granta_material_picker_accepts_connected_materials_factory(
