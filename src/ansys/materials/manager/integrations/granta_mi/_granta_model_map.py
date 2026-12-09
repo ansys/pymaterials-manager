@@ -106,9 +106,9 @@ MATERIAL_MODEL_MAP[TensileStrengthYield] = ModelInfo(
     attributes=["tensile_strength_yield"],
 )
 
-MODEL_ID_MAP["compressive.strength.ultimate"] = CompressiveStrengthUltimate
+MODEL_ID_MAP["compressive.strength"] = CompressiveStrengthUltimate
 MATERIAL_MODEL_MAP[CompressiveStrengthUltimate] = ModelInfo(
-    labels=["Compressive strength, ultimate"],
+    labels=["Compressive strength"],
     attributes=["compressive_strength_ultimate"],
 )
 
@@ -234,14 +234,9 @@ MODEL_ID_INFO_MAP["thermal.expansion.coefficient.with.temp"] = ModelInfo(
     )
 )
 
-MODEL_ID_MAP["compressive.strength.ultimate.with.temp"] = CompressiveStrengthUltimate
-MODEL_ID_INFO_MAP["compressive.strength.ultimate.with.temp"] = ModelInfo(
-    method_read=_tabular_reader(("compressive_strength_ultimate", "Compressive strength, ultimate"))
-)
-
-MODEL_ID_MAP["tensile.elongation.with.temp"] = TensileElongation
-MODEL_ID_INFO_MAP["tensile.elongation.with.temp"] = ModelInfo(
-    method_read=_tabular_reader(("tensile_elongation", "Tensile elongation"))
+MODEL_ID_MAP["compressive.strength.with.temp"] = CompressiveStrengthUltimate
+MODEL_ID_INFO_MAP["compressive.strength.with.temp"] = ModelInfo(
+    method_read=_tabular_reader(("compressive_strength_ultimate", "Compressive strength"))
 )
 
 MODEL_ID_MAP["electrical.resistivity.with.temp"] = ElectricalResistivityIsotropic

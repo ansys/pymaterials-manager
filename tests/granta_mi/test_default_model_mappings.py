@@ -23,6 +23,7 @@
 import json
 
 from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
+from ansys.units import Quantity
 import pytest
 
 from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
@@ -32,8 +33,12 @@ from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
 from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
     GrantaMaterialReader,
 )
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
 from ansys.materials.manager.models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
     CoefficientofThermalExpansionIsotropic,
+)
+from ansys.materials.manager.models._material_models.compressive_strength import (
+    CompressiveStrengthUltimate,
 )
 from ansys.materials.manager.models._material_models.density import Density
 from ansys.materials.manager.models._material_models.elasticity_isotropic import (
@@ -46,6 +51,8 @@ from ansys.materials.manager.models._material_models.specific_heat import Specif
 from ansys.materials.manager.models._material_models.thermal_conductivity_isotropic import (
     ThermalConductivityIsotropic,
 )
+
+from .common import minimal_json
 
 _Z_99_INNER = {
     "materials": [
@@ -137,6 +144,90 @@ _Z_99_INNER = {
 
 # Actual wire format from the server: materials JSON is a string inside "value"
 _Z_99_PAYLOAD = SequencedData(id=1, value=json.dumps(_Z_99_INNER))
+
+
+def test_compressive_strength_scalar_conversion():
+    raw = minimal_json(
+        models=[
+            {
+                "modelId": "compressive.strength",
+                "properties": [
+                    {"name": "Compressive strength", "unit": "Pa", "numericValue": 445e6}
+                ],
+            }
+        ]
+    )
+    material = GrantaMaterialReader(raw).convert_materials()["mat-1"]
+    model = material.get_model_by_name("Compressive Strength, Ultimate")
+    assert isinstance(model, CompressiveStrengthUltimate)
+    assert isinstance(model.compressive_strength_ultimate, Quantity)
+    assert model.compressive_strength_ultimate.value[0] == pytest.approx(445e6)
+    assert model.compressive_strength_ultimate.unit == "Pa"
+
+
+@pytest.mark.parametrize("include_scalar", [False, True])
+def test_compressive_strength_temperature_conversion(include_scalar):
+    models = [
+        {
+            "modelId": "compressive.strength.with.temp",
+            "properties": [
+                {
+                    "name": "Compressive strength",
+                    "columns": [
+                        {
+                            "name": "Compressive strength",
+                            "unit": "Pa",
+                            "isFreeParameter": False,
+                            "numericValues": [445e6, 392e6],
+                        },
+                        {
+                            "name": "Temperature",
+                            "unit": "\u00b0C",
+                            "isFreeParameter": True,
+                            "numericValues": [23, 150],
+                        },
+                    ],
+                }
+            ],
+        }
+    ]
+    if include_scalar:
+        models.insert(
+            0,
+            {
+                "modelId": "compressive.strength",
+                "properties": [
+                    {"name": "Compressive strength", "unit": "Pa", "numericValue": 445e6}
+                ],
+            },
+        )
+    material = GrantaMaterialReader(minimal_json(models=models)).convert_materials()["mat-1"]
+    model = material.get_model_by_name("Compressive Strength, Ultimate")
+    assert isinstance(model, CompressiveStrengthUltimate)
+    strength = model.compressive_strength_ultimate
+    assert isinstance(strength, TabularQuantity)
+    assert list(strength.value) == pytest.approx([445e6, 392e6])
+    assert strength.unit == "Pa"
+    temperature = strength.independent_parameters[0]
+    assert temperature.name == "Temperature"
+    assert list(temperature.values.value) == pytest.approx([23, 150])
+    assert temperature.values.unit == "C"
+
+
+@pytest.mark.parametrize(
+    "model_id",
+    [
+        "compressive.strength.ultimate",
+        "compressive.strength.ultimate.with.temp",
+        "tensile.elongation.with.temp",
+    ],
+)
+def test_unsupported_model_ids_are_skipped(model_id, caplog):
+    material = GrantaMaterialReader(
+        minimal_json(models=[{"modelId": model_id, "properties": []}])
+    ).convert_materials()["mat-1"]
+    assert not material.models
+    assert model_id in caplog.text
 
 
 class TestModelIdMapDefaults:
