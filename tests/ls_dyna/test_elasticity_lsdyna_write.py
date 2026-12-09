@@ -21,6 +21,7 @@
 # SOFTWARE.
 
 from ansys.units import Quantity
+import pytest
 
 from ansys.materials.manager.integrations import LsDynaWriter
 from ansys.materials.manager.models import (
@@ -93,9 +94,10 @@ def test_constant_elasticity_orthotropic_write():
     assert lsdyna_material[0].gab == elasticity.shear_modulus_xy.value[0]
     assert lsdyna_material[0].gbc == elasticity.shear_modulus_yz.value[0]
     assert lsdyna_material[0].gca == elasticity.shear_modulus_xz.value[0]
-    assert lsdyna_material[0].prba == elasticity.poissons_ratio_xy.value[0]
-    assert lsdyna_material[0].prcb == elasticity.poissons_ratio_yz.value[0]
-    assert lsdyna_material[0].prca == elasticity.poissons_ratio_xz.value[0]
+    # Minor Poisson's ratios: nu_ba = nu_ab * E_b / E_a.
+    assert lsdyna_material[0].prba == pytest.approx(0.1 * 2.0)
+    assert lsdyna_material[0].prcb == pytest.approx(0.2 * 3.0 / 2.0)
+    assert lsdyna_material[0].prca == pytest.approx(0.3 * 3.0)
     assert lsdyna_material[0].mid == material_id
 
 
@@ -129,9 +131,9 @@ def test_constant_elasticity_orthotropic_with_density_write():
     assert lsdyna_material[0].gab == elasticity.shear_modulus_xy.value[0]
     assert lsdyna_material[0].gbc == elasticity.shear_modulus_yz.value[0]
     assert lsdyna_material[0].gca == elasticity.shear_modulus_xz.value[0]
-    assert lsdyna_material[0].prba == elasticity.poissons_ratio_xy.value[0]
-    assert lsdyna_material[0].prcb == elasticity.poissons_ratio_yz.value[0]
-    assert lsdyna_material[0].prca == elasticity.poissons_ratio_xz.value[0]
+    assert lsdyna_material[0].prba == pytest.approx(0.1 * 2.0)
+    assert lsdyna_material[0].prcb == pytest.approx(0.2 * 3.0 / 2.0)
+    assert lsdyna_material[0].prca == pytest.approx(0.3 * 3.0)
     assert lsdyna_material[0].mid == material_id
 
 
