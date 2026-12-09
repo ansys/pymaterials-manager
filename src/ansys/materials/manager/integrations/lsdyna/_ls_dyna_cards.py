@@ -216,6 +216,11 @@ def _temperature_dependent_isotropic(models: Models) -> bool:
     Check whether isotropic elasticity without hardening depends on the temperature.
 
     ``*MAT_ELASTIC`` has no temperature dependency, so it is written as ``*MAT_023``.
+
+    Returns
+    -------
+    bool
+        ``True`` if the isotropic elasticity is defined on a temperature grid.
     """
     return ElasticityIsotropic in models and models[ElasticityIsotropic].grid is not None
 

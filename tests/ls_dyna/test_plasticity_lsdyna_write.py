@@ -224,7 +224,9 @@ def test_temperature_dependent_elasticity_without_hardening_uses_mat_023():
         assert table[name].tolist() == pytest.approx(youngs_modulus)
     for name in ("prbai", "prcai", "prcbi"):
         assert table[name].tolist() == pytest.approx(poissons_ratio)
-    shear_modulus = [e / (2.0 * (1.0 + nu)) for e, nu in zip(youngs_modulus, poissons_ratio)]
+    shear_modulus = [
+        e / (2.0 * (1.0 + nu)) for e, nu in zip(youngs_modulus, poissons_ratio, strict=True)
+    ]
     for name in ("gabi", "gbci", "gcai"):
         assert table[name].tolist() == pytest.approx(shear_modulus)
 
