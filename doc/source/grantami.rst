@@ -625,5 +625,5 @@ Timed out waiting for a material selection
    :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.fetch_data` if needed.
 
 .. LINKS AND REFERENCES
-.. _Granta MI Connected Materials: https://www.ansys.com/products/materials/grantami
+.. _Granta MI Connected Materials: https://ansys.synopsys.com/products/materials
 .. _uv: https://docs.astral.sh/uv/
