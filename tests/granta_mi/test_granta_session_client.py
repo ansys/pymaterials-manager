@@ -24,14 +24,17 @@ from datetime import UTC, datetime
 import json
 from unittest.mock import MagicMock, patch
 
+from ansys.grantami.integrationcore_openapi.integration import DefaultApi
+import ansys.grantami.integrationcore_openapi.integration.models as integration_models
 from ansys.grantami.integrationcore_openapi.integration.models import (
     HttpError,
     HttpErrorError,
     SequencedData,
     Session,
 )
-from ansys.openapi.common import ApiException, Unset
+from ansys.openapi.common import ApiClient, ApiException, SessionConfiguration, Unset
 import pytest
+import requests
 
 from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
@@ -136,7 +139,9 @@ def test_fetch_data_returns_model_export_response(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-003")
     inner = minimal_json(name="Steel", models=[])
-    mock_api.sessions_uid_data_get.return_value = SequencedData(id=1, value=json.dumps(inner))
+    mock_api._sessions_uid_data_get_with_http_info.return_value = SequencedData(
+        id=1, value=json.dumps(inner)
+    )
 
     client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
@@ -159,7 +164,7 @@ def test_fetch_data_polls_on_204_then_returns_data(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-poll")
     inner = minimal_json(models=[])
-    mock_api.sessions_uid_data_get.side_effect = [
+    mock_api._sessions_uid_data_get_with_http_info.side_effect = [
         None,
         SequencedData(id=1, value=json.dumps(inner)),
     ]
@@ -169,9 +174,10 @@ def test_fetch_data_polls_on_204_then_returns_data(mock_api_client):
     result = client.fetch_data(timeout=300.0)
 
     assert result.materials is not Unset
-    assert mock_api.sessions_uid_data_get.call_count == 2
-    for call in mock_api.sessions_uid_data_get.call_args_list:
-        assert "_request_timeout" not in call.kwargs
+    assert mock_api._sessions_uid_data_get_with_http_info.call_count == 2
+    for call in mock_api._sessions_uid_data_get_with_http_info.call_args_list:
+        assert 0 < call.kwargs["_request_timeout"] <= 60.0
+        assert call.kwargs["_return_http_data_only"] is True
 
 
 def test_fetch_data_raises_granta_mi_error_on_timeout(mock_api_client):
@@ -190,7 +196,7 @@ def test_fetch_data_polls_then_times_out(mock_api_client):
     """fetch_data should raise GrantaMIError after exhausting all polls within the timeout."""
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-poll-to")
-    mock_api.sessions_uid_data_get.return_value = None
+    mock_api._sessions_uid_data_get_with_http_info.return_value = None
 
     client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
@@ -204,11 +210,57 @@ def test_fetch_data_polls_then_times_out(mock_api_client):
             client.fetch_data(timeout=1.0)
 
 
+@pytest.mark.parametrize(("timeout", "expected"), [(300.0, 60.0), (0.25, 0.25)])
+def test_poll_timeout_reaches_http_transport(timeout, expected):
+    connection = ConnectedMaterials.on_premises("https://mi.example.com")
+    session = connection._factory._session
+    config = SessionConfiguration(request_timeout=31)
+    api_client = ApiClient(session, "https://mi.example.com/api", config)
+    api_client.setup_client(integration_models)
+    client = GrantaPickerClient(connection)
+    client._api_client = api_client
+    client._api = DefaultApi(api_client)
+    client._session_id = "session-001"
+
+    response = requests.Response()
+    response.status_code = 200
+    response._content = json.dumps({"id": 1, "value": json.dumps(minimal_json())}).encode()
+    with (
+        patch.object(session, "get", return_value=response) as get,
+        patch(
+            "ansys.materials.manager.integrations.granta_mi.granta_session_client.time.monotonic",
+            return_value=0.0,
+        ),
+    ):
+        client.fetch_data(timeout=timeout)
+
+    assert get.call_args.kwargs["timeout"] == expected
+    assert config.request_timeout == 31
+
+
+@pytest.mark.parametrize(
+    ("now", "message"), [(0.5, "polling request timed out"), (1.0, "Timed out after")]
+)
+def test_poll_timeout_reports_network_or_selection_deadline(mock_api_client, now, message):
+    mock_api, _, _ = mock_api_client
+    mock_api.sessions_post.return_value = _session()
+    mock_api._sessions_uid_data_get_with_http_info.side_effect = requests.Timeout("read timed out")
+    client = GrantaPickerClient(ConnectedMaterials.production())
+    client.create_session()
+
+    with patch(
+        "ansys.materials.manager.integrations.granta_mi.granta_session_client.time.monotonic",
+        side_effect=[0.0, 0.0, now],
+    ):
+        with pytest.raises(GrantaMIError, match=message):
+            client.fetch_data(timeout=1.0)
+
+
 def test_fetch_data_api_exception_on_read_timeout_raises_granta_mi_error(mock_api_client):
     """fetch_data should convert read-timeout ApiException into GrantaMIError."""
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-rt")
-    mock_api.sessions_uid_data_get.side_effect = ApiException(
+    mock_api._sessions_uid_data_get_with_http_info.side_effect = ApiException(
         status_code=408, reason_phrase="timed out"
     )
 
@@ -223,7 +275,9 @@ def test_fetch_data_malformed_json_raises_granta_mi_error(mock_api_client):
     """fetch_data should convert invalid JSON in the value field into GrantaMIError."""
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-json")
-    mock_api.sessions_uid_data_get.return_value = SequencedData(id=1, value="not valid json {{{{")
+    mock_api._sessions_uid_data_get_with_http_info.return_value = SequencedData(
+        id=1, value="not valid json {{{{"
+    )
 
     client = GrantaPickerClient(ConnectedMaterials.production())
     client.create_session()
@@ -404,7 +458,7 @@ def test_create_session_http_error_raises_granta_mi_error(mock_api_client):
 def test_fetch_data_http_error_raises_granta_mi_error(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-http")
-    mock_api.sessions_uid_data_get.return_value = HttpError(
+    mock_api._sessions_uid_data_get_with_http_info.return_value = HttpError(
         error=HttpErrorError(code="500", message="poll failed")
     )
 
@@ -417,7 +471,7 @@ def test_fetch_data_http_error_raises_granta_mi_error(mock_api_client):
 def test_fetch_data_non_sequenced_data_raises_granta_mi_error(mock_api_client):
     mock_api, _, _ = mock_api_client
     mock_api.sessions_post.return_value = _session("session-bad-type")
-    mock_api.sessions_uid_data_get.return_value = Session(
+    mock_api._sessions_uid_data_get_with_http_info.return_value = Session(
         id="ignored",
         name="bad",
         expires_at=datetime(2099, 1, 1, tzinfo=UTC),

@@ -68,12 +68,10 @@ from ansys.grantami.integrationcore_openapi.integration.models import (
 )
 from ansys.grantami.integrationcore_openapi.material_models.models import ModelExportResponse
 from ansys.openapi.common import ApiException, SessionConfiguration, Unset
+import requests
 
 from ._exceptions import GrantaMIError
-from ._grantami_connect import (
-    connect_service_api,
-    prepare_session_configuration,
-)
+from ._grantami_connect import connect_service_api
 from ._grantami_deserializer import deserialize_session_data
 from ._grantami_urls import (
     DEFAULT_INTEGRATION_API_PATH,
@@ -188,10 +186,6 @@ class GrantaPickerClient:
         session_configuration = (
             copy(self._session_configuration) if self._session_configuration is not None else None
         )
-        if session_configuration is not None:
-            session_configuration = prepare_session_configuration(session_configuration)
-            if session_configuration.request_timeout < _POLL_REQUEST_TIMEOUT:
-                session_configuration.request_timeout = int(_POLL_REQUEST_TIMEOUT)
         return connect_service_api(
             self._connection,
             self._integration_api_url,
@@ -199,12 +193,7 @@ class GrantaPickerClient:
             DefaultApi,
             session_configuration=session_configuration,
             login_timeout=self._connection._login_timeout,
-            minimum_request_timeout=int(_POLL_REQUEST_TIMEOUT),
         )
-
-    def _set_request_timeout(self, timeout: float) -> None:
-        """Update the session-level HTTP timeout used by generated API calls."""
-        self._api_client.configuration.request_timeout = max(1, int(timeout))
 
     @staticmethod
     def _raise_on_http_error(result: Session | HttpError) -> Session:
@@ -288,7 +277,8 @@ class GrantaPickerClient:
         timeout : float
             Total time in seconds to wait for a material selection before raising
             :class:`~ansys.materials.manager.integrations.granta_mi._exceptions.GrantaMIError`.
-            Defaults to 300 seconds (5 minutes).
+            Defaults to 300 seconds (5 minutes). Network connection retries and the HTTP
+            transport's timeout semantics may cause the actual wait to exceed this value.
 
         Returns
         -------
@@ -322,9 +312,17 @@ class GrantaPickerClient:
             if remaining <= 0:
                 raise GrantaMIError(_TIMEOUT_ERROR_MSG.format(timeout=timeout))
             request_timeout = min(_POLL_REQUEST_TIMEOUT, remaining)
-            self._set_request_timeout(request_timeout)
             try:
-                result = self._api.sessions_uid_data_get(uid=self._session_id)
+                # The generated public method does not expose per-request timeouts.
+                result = self._api._sessions_uid_data_get_with_http_info(
+                    uid=self._session_id,
+                    _return_http_data_only=True,
+                    _request_timeout=request_timeout,
+                )
+            except requests.Timeout as exc:
+                if time.monotonic() >= deadline:
+                    raise GrantaMIError(_TIMEOUT_ERROR_MSG.format(timeout=timeout)) from exc
+                raise GrantaMIError("The Granta MI polling request timed out.") from exc
             except ApiException as exc:
                 if exc.status_code == 408 or "timed out" in str(exc).lower():
                     raise GrantaMIError(_TIMEOUT_ERROR_MSG.format(timeout=timeout)) from exc
