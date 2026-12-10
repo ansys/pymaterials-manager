@@ -28,7 +28,7 @@ from collections.abc import Callable
 from copy import copy
 import logging
 from types import ModuleType
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
 from ansys.openapi.common import (
     ApiClient,
@@ -46,8 +46,6 @@ if TYPE_CHECKING:
     from ._connection import CloudConnection, OnPremisesConnection
 
 _logger = logging.getLogger(__name__)
-
-ApiClientT = TypeVar("ApiClientT")
 
 
 def prepare_session_configuration(
@@ -123,7 +121,7 @@ def _ensure_connection_authenticated(
     )
 
 
-def connect_service_api(
+def connect_service_api[ApiClientT](
     connection: CloudConnection | OnPremisesConnection,
     service_api_url: str,
     models_module: ModuleType,
@@ -200,7 +198,7 @@ def connect_service_api(
     return api_factory(api_client), api_client
 
 
-def connect_grantami_api(
+def connect_grantami_api[ApiClientT](
     api_url: str,
     models_module: ModuleType,
     oidc_config: OIDCConfiguration,

@@ -270,7 +270,7 @@ def get_tabular_property(
     """
     model_data = deserialize_granta_model(model_data)
     properties = model_data.properties
-    if not _is_set(properties):
+    if properties is Unset or isinstance(properties, Unset_Type):
         return None
     ordered_properties = sorted(properties, key=lambda prop: prop.name != property_name)
     for prop in ordered_properties:

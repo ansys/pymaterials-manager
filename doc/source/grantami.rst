@@ -24,9 +24,9 @@ Install the optional ``grantami`` extra with pip:
 
 The ``grantami`` extra installs:
 
-- ``ansys-grantami-integrationcore-openapi`` — Integration Service and Material Model
+- ``ansys-grantami-integrationcore-openapi``: Integration Service and Material Model
   Service API bindings
-- ``ansys-openapi-common[oidc]`` — OIDC authentication and HTTP session management
+- ``ansys-openapi-common[oidc]``: OIDC authentication and HTTP session management
 
 Developers
 ----------
@@ -60,15 +60,15 @@ The live integration test exports one material from the ``MI_Training`` database
 history GUID. Populate the local ``.env`` file (ignored by Git) with these settings for a
 Granta MI 2027 R1 or later server:
 
-* ``TEST_GRANTA_MI_URL`` — server base URL (not the Material Model Service path)
-* ``TEST_GRANTA_MI_AUTH_URL`` — optional Service Layer base URL for authentication; defaults to
+* ``TEST_GRANTA_MI_URL``: server base URL (not the Material Model Service path)
+* ``TEST_GRANTA_MI_AUTH_URL``: optional Service Layer base URL for authentication; defaults to
   ``TEST_GRANTA_MI_URL/mi_servicelayer``
-* ``TEST_GRANTA_MI_MMS_URL`` — optional MMS API base URL; defaults to the legacy
+* ``TEST_GRANTA_MI_MMS_URL``: optional MMS API base URL; defaults to the legacy
   ``TEST_GRANTA_MI_URL/mi_servicelayer/Proxy/v1.svc/mms`` route
-* ``TEST_GRANTA_MI_IS_URL`` — optional Integration Service API base URL; defaults to
+* ``TEST_GRANTA_MI_IS_URL``: optional Integration Service API base URL; defaults to
   ``TEST_GRANTA_MI_URL/mi_servicelayer/Proxy/v1.svc/integration-service/api/v1``
-* ``TEST_GRANTA_MI_USER`` — username with access to the training database
-* ``TEST_GRANTA_MI_PASS`` — password for that user
+* ``TEST_GRANTA_MI_USER``: username with access to the training database
+* ``TEST_GRANTA_MI_PASS``: password for that user
 
 Run the test with:
 
@@ -131,7 +131,7 @@ returned materials into the manager. To add materials to an existing library, ca
 Direct MMS export quick start
 -----------------------------
 
-For an on-premises deployment, when you know the MI database key and record history GUID(s),
+For an on-premises deployment, when you know the MI database key and record history GUID values,
 skip the picker:
 
 .. code:: python
@@ -160,9 +160,9 @@ Examples
 Runnable tutorials in the `jupytext <https://jupytext.readthedocs.io/>`_ ``py:light`` format live
 under ``examples/grantami/`` in the repository:
 
-* ``00_cloud_material_picker.py`` — cloud Material Picker import flow
-* ``01_on_premises_mms_export.py`` — on-premises direct MMS export by record history GUID
-* ``02_on_premises_material_picker.py`` — on-premises Material Picker with explicit OIDC placeholders
+* ``00_cloud_material_picker.py``: cloud Material Picker import flow
+* ``01_on_premises_mms_export.py``: on-premises direct MMS export by record history GUID
+* ``02_on_premises_material_picker.py``: on-premises Material Picker with explicit OIDC placeholders
 
 See ``examples/README.md`` for setup instructions. The scripts can be opened directly
 in JupyterLab for step-by-step execution.
@@ -191,7 +191,7 @@ Standard Ansys cloud
 --------------------
 
 Use :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production` or
-:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.preview` — no URL or OIDC
+:meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.preview`; no URL or OIDC
 configuration is required:
 
 .. list-table::
@@ -376,7 +376,7 @@ Direct MMS export
 
 1. The connection authenticates using the configured on-premises method.
 2. The client verifies that the MMS API base URL is reachable.
-3. The client calls ``POST /v1/models/export`` with the database key and record history GUID(s).
+3. The client calls ``POST /v1/models/export`` with the database key and record history GUID values.
 4. The export payload is converted into
    :class:`~ansys.materials.manager.models.material.Material` objects.
 
@@ -388,11 +388,11 @@ Use :class:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient` 
 the client lifecycle yourself. Prefer :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`
 for OIDC presets and route defaults on hosted deployments.
 
-- **Authentication is lazy** — the first API call connects and runs OIDC login.
-- **Picker sessions** — call :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.create_session`
+- **Authentication is lazy**: the first API call connects and runs OIDC login.
+- **Picker sessions**: call :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.create_session`
   before opening the picker URL, or use the context manager / factory ``connect()`` which
   creates a session for you.
-- **Session cleanup** — :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.delete_session`
+- **Session cleanup**: :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.delete_session`
   clears the local session ID only after a successful server delete, so a failed cleanup can
   be retried.
 
@@ -435,11 +435,11 @@ authentication.
 
 ``OIDCConfiguration`` supports three ways to locate OAuth endpoints:
 
-1. **Well-known URL** — fetch ``authorization_endpoint`` and ``token_endpoint`` from the
+1. **Well-known URL**: fetch ``authorization_endpoint`` and ``token_endpoint`` from the
    provider metadata document (recommended).
-2. **Explicit endpoints** — supply ``authorization_endpoint`` and ``token_endpoint``
+2. **Explicit endpoints**: supply ``authorization_endpoint`` and ``token_endpoint``
    directly.
-3. **Authority URL** — used mainly for API-driven ``401`` discovery; for upfront configuration
+3. **Authority URL**: used mainly for API-driven ``401`` discovery; for upfront configuration
    prefer ``well_known_url`` or explicit endpoints.
 
 At minimum, ``client_id`` must be set. When endpoints are not supplied explicitly, either

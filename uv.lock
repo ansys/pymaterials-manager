@@ -282,13 +282,13 @@ requires-dist = [
     { name = "ansys-dpf-core", marker = "extra == 'interpolation'" },
     { name = "ansys-dyna-core", marker = "extra == 'integrations'", specifier = ">=0.9.0" },
     { name = "ansys-fluent-core", marker = "extra == 'integrations'", specifier = ">=0.28" },
-    { name = "ansys-grantami-integrationcore-openapi", marker = "python_full_version >= '3.12' and extra == 'grantami'", specifier = ">=0.1.0" },
+    { name = "ansys-grantami-integrationcore-openapi", marker = "extra == 'grantami'", specifier = ">=0.1.0" },
     { name = "ansys-mapdl-core", marker = "extra == 'integrations'", specifier = ">=0.68" },
-    { name = "ansys-openapi-common", extras = ["oidc"], marker = "python_full_version >= '3.12' and extra == 'grantami'", specifier = ">=2.5.1" },
+    { name = "ansys-openapi-common", extras = ["oidc"], marker = "extra == 'grantami'", specifier = ">=2.5.1" },
     { name = "ansys-units", specifier = ">=0.15.0" },
     { name = "defusedxml", specifier = ">=0.7" },
     { name = "numpy", specifier = ">=1.24,<3" },
-    { name = "pydantic", specifier = ">=2.7.0" },
+    { name = "pydantic", specifier = ">=2.14.0" },
 ]
 provides-extras = ["grantami", "interpolation", "integrations"]
 
@@ -296,9 +296,9 @@ provides-extras = ["grantami", "interpolation", "integrations"]
 dev = [
     { name = "ansys-dyna-core", specifier = ">=0.9.0" },
     { name = "ansys-fluent-core", specifier = ">=0.28" },
-    { name = "ansys-grantami-integrationcore-openapi", marker = "python_full_version >= '3.12'", specifier = ">=0.1.0" },
+    { name = "ansys-grantami-integrationcore-openapi", specifier = ">=0.1.0" },
     { name = "ansys-mapdl-core", specifier = ">=0.68" },
-    { name = "ansys-openapi-common", extras = ["oidc"], marker = "python_full_version >= '3.12'", specifier = ">=2.5.1" },
+    { name = "ansys-openapi-common", extras = ["oidc"], specifier = ">=2.5.1" },
     { name = "coolprop", specifier = ">=6.4.1,<9.0.0" },
     { name = "pre-commit", specifier = ">=3.2.2" },
     { name = "pytest", specifier = ">=7.3,<10.0" },
