@@ -136,8 +136,12 @@ def write_crystal_elasticity(model: ElasticityIsotropic | ElasticityOrthotropic)
     """TB,ELASTIC,,,,OELM in the crystal frame (isotropic constants expanded).
 
     Constant order follows MAPDL OELM: EX, EY, EZ, GXY, GYZ, GXZ, PRXY, PRYZ, PRXZ.
-    The crystal plasticity theory manual (4.9.2.1) describes C4-C6 as "2x the orthotropic
-    shear modulus"; check against the TB,ELASTIC command reference with a one-element test.
+
+    Crystal plasticity only: with TB,XTAL, C4-C6 are 2x the shear moduli (theory manual
+    4.9.2.1; isotropic: E / (1 + nu)). Verified with one-element MAPDL tests against the same
+    material written as MP / standard OELM in a rotated ESYS: plain G is right only for crystal
+    axes aligned with the load (up to ~40 % too soft otherwise), 2G matches for every
+    orientation. A standard TB,ELASTIC OELM table without TB,XTAL takes plain G.
     """
     n = _n_rows(model)
     if isinstance(model, ElasticityIsotropic):
@@ -158,6 +162,7 @@ def write_crystal_elasticity(model: ElasticityIsotropic | ElasticityOrthotropic)
             "poissons_ratio_xz",
         ]
         columns = [_values(getattr(model, name), n, name) for name in names]
+    columns[3:6] = [[2.0 * g for g in column] for column in columns[3:6]]  # TB,XTAL: 2G
     return _write_table("ELASTIC", "OELM", columns, model.independent_parameters)
 
 

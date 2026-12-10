@@ -32,6 +32,7 @@ from ansys.materials.manager.models import (
     CrystalPlasticityFCC,
     CrystalPlasticityHCP,
     ElasticityIsotropic,
+    ElasticityOrthotropic,
     IndependentParameter,
     Material,
     ModelQualifier,
@@ -89,7 +90,7 @@ def test_fcc_constant_mapdl_write():
         coefficient_of_thermal_expansion=Quantity([1.7e-5], "C^-1")
     )
     material = Material(name="Cu", material_id=3, models=[_elastic(), cte, _fcc()])
-    g = 130e9 / 2.6
+    g = 130e9 / 1.3  # TB,XTAL: C4-C6 = 2G = E / (1 + nu)
     assert MapdlWriter(materials=[material]).write(crystal_orientations=[(30, 45, 60)]) == [
         "TB,ELASTIC,3,,,OELM\n"
         f"TBDATA,1,130000000000.0,130000000000.0,130000000000.0,{g},{g},{g}\n"
@@ -109,6 +110,40 @@ def test_fcc_constant_mapdl_write():
         "TB,XTAL,3,,,FLFCC\n"
         "TBDATA,1,0.001,0.5,1.5,0.5,3e-19,1.0\n"
     ]
+
+
+def _orthotropic() -> ElasticityOrthotropic:
+    return ElasticityOrthotropic(
+        youngs_modulus_x=Quantity([100e9], "Pa"),
+        youngs_modulus_y=Quantity([150e9], "Pa"),
+        youngs_modulus_z=Quantity([200e9], "Pa"),
+        shear_modulus_xy=Quantity([30e9], "Pa"),
+        shear_modulus_yz=Quantity([55e9], "Pa"),
+        shear_modulus_xz=Quantity([70e9], "Pa"),
+        poissons_ratio_xy=Quantity([0.3], ""),
+        poissons_ratio_yz=Quantity([0.25], ""),
+        poissons_ratio_xz=Quantity([0.2], ""),
+    )
+
+
+def test_orthotropic_crystal_elasticity_writes_twice_the_shear_moduli():
+    material = Material(name="Ti", material_id=2, models=[_orthotropic(), _fcc()])
+    text = MapdlWriter(materials=[material]).write()[0]
+    assert (
+        "TB,ELASTIC,2,,,OELM\n"
+        "TBDATA,1,100000000000.0,150000000000.0,200000000000.0,"
+        "60000000000.0,110000000000.0,140000000000.0\n"
+        "TBDATA,7,0.3,0.25,0.2,,,\n"
+    ) in text
+
+
+def test_shear_factor_only_for_crystal_plasticity():
+    """Without TB,XTAL the orthotropic elasticity keeps the plain shear moduli."""
+    text = MapdlWriter(
+        materials=[Material(name="Ortho", material_id=1, models=[_orthotropic()])]
+    ).write()[0]
+    assert "XTAL" not in text
+    assert "30000000000.0" in text and "60000000000.0" not in text
 
 
 def test_defaults_and_options():
