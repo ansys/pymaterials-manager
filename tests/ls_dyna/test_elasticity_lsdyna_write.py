@@ -24,6 +24,11 @@ from ansys.units import Quantity
 import pytest
 
 from ansys.materials.manager.integrations import LsDynaWriter
+from ansys.materials.manager.integrations.lsdyna._ls_dyna_cards import (
+    CurveRegistry,
+    build_temperature_dependent_isotropic,
+)
+from ansys.materials.manager.integrations.lsdyna._ls_dyna_model_data import ModelData
 from ansys.materials.manager.models import (
     Density,
     ElasticityAnisotropic,
@@ -31,6 +36,13 @@ from ansys.materials.manager.models import (
     ElasticityOrthotropic,
     Material,
 )
+
+
+def test_temperature_dependent_elasticity_requires_grid():
+    models = {ElasticityIsotropic: ModelData()}
+
+    with pytest.raises(ValueError, match="requires a temperature grid"):
+        build_temperature_dependent_isotropic(1, models, CurveRegistry())
 
 
 def test_constant_elasticity_isotropic_write():

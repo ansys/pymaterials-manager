@@ -377,10 +377,17 @@ def build_temperature_dependent_isotropic(mid: int, models: Models, curves: "Cur
     -------
     tuple[_DynaKeywordBase, set]
         Keyword card and the material model classes it consumed.
+
+    Raises
+    ------
+    ValueError
+        If the temperature grid is not set.
     """
     import pandas as pd
 
     elasticity = models[ElasticityIsotropic]
+    if elasticity.grid is None:
+        raise ValueError("Temperature-dependent isotropic elasticity requires a temperature grid.")
     grid = np.unique(elasticity.grid)
     youngs_modulus = elasticity.fields["e"].on_grid(grid)
     poissons_ratio = elasticity.fields["pr"].on_grid(grid)
