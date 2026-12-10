@@ -231,13 +231,26 @@ class GrantaMaterialReader:
 
         models: list[MaterialModel] = []
         for model_class, entries in candidates.items():
-            selected = _pick_by_dimensionality(model_class, entries)
-            if selected is None:
-                continue
-            _, section_data, model_info = selected
-            model = self.visit_material_model(model_class, section_data, model_info)
-            if model is not None:
-                models.append(model)
+            remaining = entries.copy()
+            while remaining:
+                selected = _pick_by_dimensionality(model_class, remaining)
+                if selected is None:
+                    break
+                model_id, section_data, model_info = selected
+                model, has_values = self._convert_material_model(
+                    model_class, section_data, model_info
+                )
+                if has_values or len(remaining) == 1:
+                    if model is not None:
+                        models.append(model)
+                    break
+                _logger.warning(
+                    "Model section '%s' for %s has no usable values; trying a lower-dimensional "
+                    "section.",
+                    model_id,
+                    model_class.__name__,
+                )
+                remaining.remove(selected)
 
         _logger.debug("Material '%s': populated %d model(s).", name, len(models))
         return Material(name=name, material_id=material_index, guid=material_id, models=models)
@@ -270,6 +283,15 @@ class GrantaMaterialReader:
         MaterialModel | None
             A populated model instance, or ``None`` if *model_class* has no registered mapping.
         """
+        model, _ = GrantaMaterialReader._convert_material_model(model_class, model_data, model_info)
+        return model
+
+    @staticmethod
+    def _convert_material_model(
+        model_class: type,
+        model_data: GrantaMaterialModel | dict,
+        model_info: ModelInfo | None,
+    ) -> tuple[MaterialModel | None, bool]:
         if model_info is None:
             model_info = MATERIAL_MODEL_MAP.get(model_class)
         if model_info is None:
@@ -280,7 +302,7 @@ class GrantaMaterialReader:
                 f"ansys.materials.manager.integrations.granta_mi._granta_model_map.",
                 stacklevel=2,
             )
-            return None
+            return None, False
 
         attribute_map = map_json_to_model_attributes(model_data, model_info)
         _logger.debug(
@@ -289,7 +311,11 @@ class GrantaMaterialReader:
         instance = model_class()
         for attr, value in attribute_map.items():
             setattr(instance, attr, value)
-        return instance
+        has_values = any(
+            value is not None and not (isinstance(value, (list, tuple)) and not value)
+            for value in attribute_map.values()
+        )
+        return instance, has_values
 
     @staticmethod
     def _iter_materials(export_response: ModelExportResponse):

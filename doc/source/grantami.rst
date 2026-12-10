@@ -225,6 +225,11 @@ The reader returns a dictionary keyed by Granta material GUID. The higher-level
 the manager appends the material GUID and logs a warning. If that name is also in use,
 it adds a numeric suffix.
 
+When multiple sections map to the same material model, the reader prefers the section
+with the most independent parameters. If that section has no usable values, it logs a
+warning and tries a lower-dimensional section instead. It does not combine properties
+from different sections, and equally dimensional candidates remain ambiguous.
+
 To rename a material later, update both its ``name`` and its key in
 ``manager.materials``, taking care to choose an unused name.
 

@@ -464,6 +464,42 @@ class TestDimensionalityPreference:
             "density.with.temp" in r.message for r in caplog.records if r.levelno == logging.DEBUG
         )
 
+    @pytest.mark.parametrize(
+        "failure", ["unknown_unit", "missing_property", "empty_values", "empty_parameter"]
+    )
+    def test_unusable_tabular_section_falls_back_to_scalar(self, failure, caplog):
+        MODEL_ID_MAP["density"] = Density
+        MATERIAL_MODEL_MAP[Density] = ModelInfo(labels=["Density"], attributes=["density"])
+        MODEL_ID_MAP["density.with.temp"] = Density
+        MODEL_ID_INFO_MAP["density.with.temp"] = ModelInfo(
+            method_read=_tabular_reader(("density", "Density"))
+        )
+        tabular = tabular_density_section([20.0], [7810.0])
+        if failure == "unknown_unit":
+            tabular["properties"][0]["columns"][0]["unit"] = "unknown"
+        elif failure == "missing_property":
+            tabular["properties"][0]["name"] = "Other"
+            tabular["properties"][0]["columns"][0]["name"] = "Other"
+        elif failure == "empty_values":
+            tabular["properties"][0]["columns"][0]["numericValues"] = []
+        else:
+            tabular["properties"][0]["columns"][1]["numericValues"] = []
+        raw = minimal_json(
+            models=[
+                {
+                    "modelId": "density",
+                    "properties": [{"name": "Density", "unit": "kg/m^3", "numericValue": 7800.0}],
+                },
+                tabular,
+            ]
+        )
+
+        model = GrantaMaterialReader(raw).convert_materials()["mat-1"].get_model_by_name("Density")
+
+        assert model.density.value[0] == pytest.approx(7800.0)
+        assert not isinstance(model.density, TabularQuantity)
+        assert "has no usable values" in caplog.text
+
     def test_dimensionality_tie_skips_and_warns(self, caplog):
         """Two model sections with equal dimensionality for the same class should both be skipped"""
         import logging

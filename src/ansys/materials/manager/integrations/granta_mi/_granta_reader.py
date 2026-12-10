@@ -294,6 +294,9 @@ def get_tabular_property(
             numeric_values = (
                 dependent_column.numeric_values if _is_set(dependent_column.numeric_values) else []
             )
+            if not numeric_values:
+                _logger.warning("Skipping tabular property '%s' with no values.", property_name)
+                return None
             dependent_quantity = _make_quantity_array(
                 list(numeric_values), _column_unit(dependent_column)
             )
@@ -301,6 +304,14 @@ def get_tabular_property(
             for column in columns:
                 if _is_set(column.is_free_parameter) and column.is_free_parameter:
                     numeric_values = column.numeric_values if _is_set(column.numeric_values) else []
+                    if not numeric_values:
+                        _logger.warning(
+                            "Skipping tabular property '%s': independent parameter '%s' "
+                            "has no values.",
+                            property_name,
+                            column.name,
+                        )
+                        return None
                     quantity = _make_quantity_array(list(numeric_values), _column_unit(column))
                     column_name = column.name if _is_set(column.name) else ""
                     independent_parameters.append(
