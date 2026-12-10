@@ -284,7 +284,7 @@ requires-dist = [
     { name = "ansys-fluent-core", marker = "extra == 'integrations'", specifier = ">=0.28" },
     { name = "ansys-grantami-integrationcore-openapi", marker = "python_full_version >= '3.12' and extra == 'grantami'", specifier = ">=0.1.0" },
     { name = "ansys-mapdl-core", marker = "extra == 'integrations'", specifier = ">=0.68" },
-    { name = "ansys-openapi-common", extras = ["oidc"], marker = "extra == 'grantami'", git = "https://github.com/ansys/openapi-common" },
+    { name = "ansys-openapi-common", extras = ["oidc"], marker = "python_full_version >= '3.12' and extra == 'grantami'", specifier = ">=2.5.1" },
     { name = "ansys-units", specifier = ">=0.15.0" },
     { name = "defusedxml", specifier = ">=0.7" },
     { name = "numpy", specifier = ">=1.24,<3" },
@@ -298,7 +298,7 @@ dev = [
     { name = "ansys-fluent-core", specifier = ">=0.28" },
     { name = "ansys-grantami-integrationcore-openapi", marker = "python_full_version >= '3.12'", specifier = ">=0.1.0" },
     { name = "ansys-mapdl-core", specifier = ">=0.68" },
-    { name = "ansys-openapi-common", extras = ["oidc"], git = "https://github.com/ansys/openapi-common" },
+    { name = "ansys-openapi-common", extras = ["oidc"], marker = "python_full_version >= '3.12'", specifier = ">=2.5.1" },
     { name = "coolprop", specifier = ">=6.4.1,<9.0.0" },
     { name = "pre-commit", specifier = ">=3.2.2" },
     { name = "pytest", specifier = ">=7.3,<10.0" },
@@ -335,14 +335,18 @@ wheels = [
 
 [[package]]
 name = "ansys-openapi-common"
-version = "2.6.0.dev0"
-source = { git = "https://github.com/ansys/openapi-common#289c567abb8b09e39c41bbe4d105f955acfc96d8" }
+version = "2.5.1"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyparsing" },
     { name = "python-dateutil" },
     { name = "requests" },
     { name = "requests-negotiate-sspi", marker = "sys_platform == 'win32'" },
     { name = "requests-ntlm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5e/99/5b384c6677c34a4a84e07fe915a173bb693a50fd2dd8fe3531a3924acd0a/ansys_openapi_common-2.5.1.tar.gz", hash = "sha256:d191cd6d47d2d8a62ea84c1f90f2f6029e2e1221ac203676895f2daae299fe90", size = 591366, upload-time = "2026-12-10T09:19:55.827Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3f/78/b22d74e1c9e2496836957597215b25089a9d181b6f84a0b3895a9442235e/ansys_openapi_common-2.5.1-py3-none-any.whl", hash = "sha256:0dff373db666969ce5a2e0366b752042b4e9e33eda1db476ff7b1259d7578989", size = 43844, upload-time = "2026-12-10T09:19:54.45Z" },
 ]
 
 [package.optional-dependencies]
