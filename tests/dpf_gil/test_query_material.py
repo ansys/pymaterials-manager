@@ -30,6 +30,7 @@ import pytest
 
 from ansys.materials.manager.models import (
     ElasticityIsotropic,
+    HillYieldCriterion,
     IndependentParameter,
     InterpolationOptions,
     Material,
@@ -47,7 +48,7 @@ def dpf_server():
         as_global=True,
         config=ServerConfig(protocol=CommunicationProtocols.gRPC, grpc_mode=GrpcMode.Insecure),
     )
-    yield dpf_server
+    return dpf_server
 
 
 def test_gil_query_linear_elastic(dpf_server):
@@ -711,6 +712,26 @@ def test_gil_no_interpolation_options_algorithm(dpf_server):
     elasticity = variable_material.get_model_by_name("Elasticity")
     assert elasticity is not None
     with pytest.raises(
-        ValueError, match="Querying a material model with no interpolation options algorithm."
+        ValueError, match=r"Querying a material model with no interpolation options algorithm\."
     ):
         elasticity.query([0.25, 0.28, 0.4, 0.5], dpf_server=dpf_server)
+
+
+def test_gil_query_hill_without_creep_ratios(dpf_server):
+    hill = HillYieldCriterion(
+        yield_stress_ratio_x=Quantity(value=[1.0, 2.0], units=""),
+        yield_stress_ratio_y=Quantity(value=[1.1, 2.1], units=""),
+        yield_stress_ratio_z=Quantity(value=[1.2, 2.2], units=""),
+        yield_stress_ratio_xy=Quantity(value=[1.3, 2.3], units=""),
+        yield_stress_ratio_xz=Quantity(value=[1.4, 2.4], units=""),
+        yield_stress_ratio_yz=Quantity(value=[1.5, 2.5], units=""),
+        independent_parameters=[
+            IndependentParameter(name="Temperature", values=Quantity(value=[0.0, 1.0], units="C"))
+        ],
+        interpolation_options=InterpolationOptions(
+            algorithm_type="Linear Multivariate", normalized=False, cached=True
+        ),
+    )
+    results = np.asarray(hill.query([0.5], dpf_server=dpf_server))
+    assert results.shape == (1, 6)
+    assert np.allclose(results[0], [1.5, 1.6, 1.7, 1.8, 1.9, 2.0])

@@ -29,7 +29,7 @@ from ansys.units import PreferredUnits, Quantity, UnitSystem
 import numpy as np
 from pydantic import BaseModel, Field
 
-from ._packages import SupportedPackage  # noqa: F401
+from ._packages import SupportedPackage
 from .common import MATML_TO_GIL_ALGORITHM_MAPPING, Interpolator, validate_parameters
 from .independent_parameter import IndependentParameter
 from .interpolation_options import InterpolationOptions
@@ -64,6 +64,16 @@ def requires_dpf_271(func):
 
     When no ``dpf_server`` is provided, both ``ansys-dpf-core`` and a
     local Ansys 2027 R1 (v271) or later installation are required.
+
+    Parameters
+    ----------
+    func : Callable
+        Function to decorate.
+
+    Returns
+    -------
+    Callable
+        Wrapped function that performs the availability checks before calling ``func``.
     """
 
     @functools.wraps(func)
@@ -135,6 +145,11 @@ class MaterialModel(BaseModel, abc.ABC):
         ----------
         value: dict | None
             Dictionary containing the material model data. If `None`, returns `None`.
+
+        Returns
+        -------
+        MaterialModel
+            The material model instance created from the dictionary.
         """
         return cls(**value)
 
@@ -160,16 +175,39 @@ class MaterialModel(BaseModel, abc.ABC):
         """
         return visitor.visit(self, material_name=material_name)
 
+    def _dependent_parameter_names(self) -> list[str]:
+        """
+        Get the names of the dependent parameters that the model uses.
+
+        By default, every field that is not defined on the ``MaterialModel`` base class is a
+        dependent parameter. Subclasses override this method when some fields are only used
+        for a specific model qualifier, so that unused fields are neither validated nor
+        interpolated.
+
+        Returns
+        -------
+        list[str]
+            Names of the dependent parameters.
+        """
+        excluded_fields = set(MaterialModel.model_fields.keys())
+        return [
+            field for field in self.__class__.model_fields.keys() if field not in excluded_fields
+        ]
+
     def validate_model(self) -> None:
         """
         Perform pre-flight validation of the model setup.
 
         This method should not perform any calls to other processes.
+
+        Raises
+        ------
+        Exception
+            If the value of a dependent parameter is ``None`` or the parameters are invalid.
         """
         model = self.model_dump()
-        for field_name, field_value in model.items():
-            if field_name in MaterialModel.model_fields.keys():
-                continue
+        for field_name in self._dependent_parameter_names():
+            field_value = model[field_name]
             actual_value = getattr(self, field_name)
             if isinstance(actual_value, TabularQuantity):
                 continue
@@ -331,6 +369,9 @@ class MaterialModel(BaseModel, abc.ABC):
         list[float] | list[list[float]]
             The result of the query. This will be a list of floats for a single
             independent parameter or a list of lists for multiple independent parameters.
+            The dependent values are ordered as the model fields; fields the model does not
+            use (for example, the creep stress ratios of a Hill yield criterion without
+            separated creep potentials) are not part of the result.
         """
         self.validate_model()
         if self.interpolator == Interpolator.GIL_INTERPOLATOR:
@@ -352,21 +393,21 @@ class MaterialModel(BaseModel, abc.ABC):
             The values to query the material model with. This can be a list of lists for multiple
             independent parameters or a list of floats for a single independent parameter.
 
-            from ansys.dpf.core.server_types import (
-            GrpcServer,
-            InProcessServer,
-            LegacyGrpcServer,
-        )
-        dpf_server: GrpcServer | InProcessServer | LegacyGrpcServer | None, optional
-            The DPF server to use for the query.
-            If not provided, the global DPF server will be used.
-            servers can be imported from ansys.dpf.core.server_types.
+        dpf_server : GrpcServer | InProcessServer | LegacyGrpcServer | None, optional
+            The DPF server to use for the query. If not provided, the global DPF server
+            will be used. Server types can be imported from
+            ``ansys.dpf.core.server_types``.
 
         Returns
         -------
         list[float] | list[list[float]]
-             The result of the query. This will be a list of floats for a single
+            The result of the query. This will be a list of floats for a single
              independent parameter or a list of lists for multiple independent parameters.
+
+        Raises
+        ------
+        ValueError
+            If the model has no independent or dependent parameters, or if they have no values.
         """
         if self.independent_parameters is None:
             raise ValueError("Querying a material model with no independent parameters.")
@@ -380,10 +421,7 @@ class MaterialModel(BaseModel, abc.ABC):
             )
         indep_param_ent = len(self.independent_parameters[0].values.value)
 
-        excluded_fields = set(MaterialModel.model_fields.keys())
-        dependant_parameters = [
-            field for field in self.__class__.model_fields.keys() if field not in excluded_fields
-        ]
+        dependant_parameters = self._dependent_parameter_names()
 
         dep_param_dim = len(dependant_parameters)
         if dep_param_dim == 0:
@@ -399,7 +437,7 @@ class MaterialModel(BaseModel, abc.ABC):
         indep_values = [
             self.independent_parameters[i].values.value.tolist() for i in range(indep_param_dim)
         ]
-        indep_values = list(map(list, zip(*indep_values)))
+        indep_values = list(map(list, zip(*indep_values, strict=False)))
         indep_param_field = dpf.fields_factory.create_vector_field(
             num_entities=indep_param_ent, num_comp=indep_param_dim
         )
@@ -409,7 +447,7 @@ class MaterialModel(BaseModel, abc.ABC):
         dep_values = [
             getattr(self, dependant_parameters[i]).value.tolist() for i in range(dep_param_dim)
         ]
-        dep_values = list(map(list, zip(*dep_values)))
+        dep_values = list(map(list, zip(*dep_values, strict=False)))
         dep_param_field = dpf.fields_factory.create_vector_field(
             num_entities=dep_param_ent, num_comp=dep_param_dim
         )
@@ -490,10 +528,25 @@ class MaterialModel(BaseModel, abc.ABC):
             evaluation_points.append(value if isinstance(value, list) else [value], value_idx)
         query.inputs.evaluation_points.connect(evaluation_points)
         query.run()
-        return query.outputs.evaluation.get_data().data
+        # ``.data`` is a zero-copy view on the memory of the DPF output field, which is released
+        # when this function returns (together with ``query``). Returning the view lets callers
+        # read freed memory: on Linux the results came back as garbage (~1e-315 or non-finite).
+        # ``tolist()`` copies the values into Python floats while the field is still alive.
+        return query.outputs.evaluation.get_data().data.tolist()
 
     def get_independent_parameter_by_name(self, name: str) -> IndependentParameter | None:
-        """Get the independent parameter with a given name."""
+        """Get the independent parameter with a given name.
+
+        Parameters
+        ----------
+        name : str
+            Name of the independent parameter, compared case-insensitively.
+
+        Returns
+        -------
+        IndependentParameter | None
+            The matching independent parameter, or ``None`` if not found.
+        """
         if self.independent_parameters is None:
             return None
         for ip in self.independent_parameters:

@@ -20,6 +20,8 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""Writer that converts materials into MAPDL commands."""
+
 from functools import singledispatchmethod
 
 import numpy as np
@@ -69,7 +71,14 @@ class MapdlWriter(BaseVisitor):
         self.visit_materials()
 
     def _write_standard(self, material_model: MaterialModel) -> str:
-        """Write standard properties."""
+        """
+        Write standard properties.
+
+        Returns
+        -------
+        str
+            MAPDL command lines for the model.
+        """
         aligned_model = material_model.flatten_parameter_grids()
         dependent_parameters_dict = self._populate_dependent_parameters(aligned_model)
         dependent_parameters_labels = list(dependent_parameters_dict.keys())
@@ -123,7 +132,14 @@ class MapdlWriter(BaseVisitor):
                 return material_string
 
     def visit_standard(self, material_model: Density) -> str:
-        """Visit standard."""
+        """
+        Visit standard.
+
+        Returns
+        -------
+        str
+            MAPDL command lines, including interpolation options if present.
+        """
         material_string = self._write_standard(material_model)
         if material_model.interpolation_options:
             interpolation_string = write_interpolation_options(
@@ -134,7 +150,14 @@ class MapdlWriter(BaseVisitor):
         return material_string
 
     def visit_anisotropic(self, material_model: ElasticityAnisotropic) -> str:
-        """Visit anisotropic."""
+        """
+        Visit anisotropic.
+
+        Returns
+        -------
+        str
+            MAPDL ``TB`` and ``TBDATA`` command lines.
+        """
         dependent_parameters_dict = self._populate_dependent_parameters(material_model)
         material_string = write_table_dep_values(
             material_id=None,
@@ -145,11 +168,18 @@ class MapdlWriter(BaseVisitor):
         return material_string
 
     def visit_hill_yield_criterion(self, material_model: HillYieldCriterion) -> str:
-        """Visit hill yield criterion."""
+        """
+        Visit hill yield criterion.
+
+        Returns
+        -------
+        str
+            MAPDL command lines, including interpolation options if present.
+        """
         label = "HILL"
         dependent_parameters_dict = self._populate_dependent_parameters(material_model)
-        dependent_values = list(dependent_parameters_dict.values())[0]
-        tb_opt = list(dependent_parameters_dict.keys())[0]
+        dependent_values = next(iter(dependent_parameters_dict.values()))
+        tb_opt = next(iter(dependent_parameters_dict.keys()))
         if not material_model.independent_parameters:
             dependent_values = [
                 dep_val[0] for dep_val in dependent_values if isinstance(dep_val, np.ndarray)
@@ -201,12 +231,24 @@ class MapdlWriter(BaseVisitor):
         return material_string
 
     def visit_isotropic_harderning(self, material_model: IsotropicHardening) -> str:
-        """Write isotropic hardening."""
-        plastic_strain = [
+        """
+        Write isotropic hardening.
+
+        Returns
+        -------
+        str
+            MAPDL command lines, including interpolation options if present.
+
+        Raises
+        ------
+        Exception
+            If the model depends on variables other than temperature.
+        """
+        plastic_strain = next(
             ind_param.values.value.tolist()
             for ind_param in material_model.independent_parameters
             if ind_param.name == "Plastic Strain"
-        ][0]
+        )
         temperature = [
             ind_param.values.value.tolist()
             for ind_param in material_model.independent_parameters
@@ -249,7 +291,20 @@ class MapdlWriter(BaseVisitor):
         return material_string
 
     def visit_isotropic_hardening_voce_law(self, material_model: IsotropicHardeningVoceLaw) -> str:
-        """Write isotropic hardening with the Voce law."""
+        """
+        Write isotropic hardening with the Voce law.
+
+        Returns
+        -------
+        str
+            MAPDL command lines for the Voce hardening law.
+
+        Raises
+        ------
+        ValueError
+            If a Voce coefficient is missing, if the independent parameters are not a single
+            temperature, or if coefficient and temperature lengths differ.
+        """
         coefficients = [
             material_model.initial_yield_stress,
             material_model.linear_coefficient,
@@ -291,7 +346,14 @@ class MapdlWriter(BaseVisitor):
 
     @singledispatchmethod
     def visit(self, material_model: MaterialModel, *, material_name: str) -> None:
-        """Dispatch MAPDL serialization by model type."""
+        """
+        Dispatch MAPDL serialization by model type.
+
+        Raises
+        ------
+        UnsupportedMaterialModelError
+            If no handler is registered for the type of ``material_model``.
+        """
         raise UnsupportedMaterialModelError(
             f"{type(self).__name__} has no visit handler for {material_model.__class__.__name__}"
         )

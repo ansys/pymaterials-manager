@@ -7,7 +7,7 @@ name = "ansys-materials-manager"
 version = "0.3.0"
 description = "Python package to unify material management across the ansys portfolio"
 authors = [{ name = "ANSYS, Inc.", email = "ansys.support@ansys.com" }]
-requires-python = ">=3.11,<3.15"
+requires-python = ">=3.12,<3.15"
 readme = "README.rst"
 license = "MIT"
 maintainers = [{ name = "PyAnsys developers", email = "pyansys.core@ansys.com" }]
@@ -16,7 +16,6 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
@@ -65,6 +64,8 @@ dev = [
     "twine>=4.0.2",
     "pytest-cov>=4",
     "pre-commit>=3.2.2",
+    "ruff>=0.15",
+    "ty>=0.0.1",
     "ansys-dyna-core>=0.9.0",
     "httpx>=0.27",
     "msal>=1.28",
@@ -73,15 +74,92 @@ dev = [
 [tool.hatch.build.targets.wheel]
 packages = ["src/ansys"]
 
-[tool.black]
+[tool.ruff]
 line-length = 100
+src = ["doc", "src", "tests"]
 
-[tool.isort]
-profile = "black"
-force_sort_within_sections = true
-line_length = 100
-default_section = "THIRDPARTY"
-src_paths = ["doc", "src", "tests"]
+[tool.ruff.lint]
+# Equivalent of the previous flake8 selection and isort configuration.
+# The pycodestyle logical-line rules (E1xx/E2xx/E3xx) are preview-only in ruff,
+# so they are enabled explicitly. `ruff format` also covers most of them.
+preview = true
+explicit-preview-rules = true
+select = [
+    "E115", "E117", "E225", "E231", "E301", "E303",
+    "E501",
+    "F401", "F403",
+    "W191", "W291", "W293", "W391",
+    "D",     # pydocstyle (numpy convention, src only)
+    "DOC",   # pydoclint (preview rules, selected by exact code below)
+    "DOC102", "DOC201", "DOC202", "DOC402", "DOC403", "DOC501", "DOC502",
+    "UP",    # pyupgrade
+    "I001",  # isort
+    "B",     # flake8-bugbear
+    "C4",    # flake8-comprehensions
+    "ISC",   # flake8-implicit-str-concat
+    "N",     # pep8-naming
+    "PERF",  # perflint
+    "PIE",   # flake8-pie
+    "PLE", "PLW",  # pylint errors and warnings
+    "PT",    # flake8-pytest-style
+    "RUF",   # ruff-specific rules
+]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # Greek letters (γ, ν) are intentional in material parameter names
+    "N818",  # exception names are public API
+    "DOC502",  # exceptions propagated from called functions (e.g. raise_for_status) are documented
+    "UP042",  # str+Enum -> StrEnum changes str() output of members; revisit separately
+]
+
+[tool.ruff.lint.pep8-naming]
+# pydantic validators are implicitly classmethods
+classmethod-decorators = [
+    "pydantic.model_validator",
+    "pydantic.field_validator",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+default-section = "third-party"
+
+[tool.ruff.lint.per-file-ignores]
+# docstring rules apply to the package only
+"tests/**" = ["D", "DOC"]
+"doc/**" = ["D"]
+"examples/**" = ["D"]
+# flake8 previously excluded __init__.py files (isort still applied to them)
+"__init__.py" = [
+    "E115", "E117", "E225", "E231", "E301", "E303",
+    "E501", "F401", "F403", "W191", "W291", "W293", "W391",
+]
+
+[tool.ty.environment]
+python-version = "3.12"
+
+[tool.ty.src]
+include = ["src"]
+
+# Baseline: existing violations are reported as warnings (non-blocking) until they are
+# fixed; any other rule violation fails the check.
+[tool.ty.rules]
+missing-union-attribute = "warn"
+not-subscriptable = "warn"
+invalid-argument-type = "warn"
+missing-attribute = "warn"
+incompatible-mutable-override = "warn"
+invalid-explicit-return = "warn"
+invalid-assignment = "warn"
+not-iterable = "warn"
+unsupported-operator = "warn"
+redundant-condition = "warn"
+import-not-found = "warn"
+invalid-implicit-return = "warn"
+invalid-type-form = "warn"
+missing-module-member = "warn"
+not-callable = "warn"
 
 [tool.coverage.run]
 source = ["ansys.materials"]

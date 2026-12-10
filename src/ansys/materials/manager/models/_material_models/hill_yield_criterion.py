@@ -20,7 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from typing import Dict, Literal
+from typing import Literal
 
 from ansys.units import Quantity
 from pydantic import Field, model_validator
@@ -30,6 +30,8 @@ from .._common import (
     QualifierType,
     validate_and_initialize_model_qualifiers,
 )
+
+SEPARATED_CREEP_QUALIFIER = "Separated Hill Potentials for Plasticity and Creep"
 
 
 class HillYieldCriterion(MaterialModel):
@@ -88,9 +90,9 @@ class HillYieldCriterion(MaterialModel):
     )
 
     @model_validator(mode="before")
-    def _initialize_qualifiers(cls, values) -> Dict:
+    def _initialize_qualifiers(cls, values) -> dict:
         expected_qualifiers = {
-            "Separated Hill Potentials for Plasticity and Creep": [
+            SEPARATED_CREEP_QUALIFIER: [
                 "No",
                 QualifierType.RANGE,
                 ["Yes", "No"],
@@ -100,3 +102,22 @@ class HillYieldCriterion(MaterialModel):
             values, expected_qualifiers
         )
         return values
+
+    def _dependent_parameter_names(self) -> list[str]:
+        """Exclude the creep stress ratios unless separated creep potentials are used.
+
+        Returns
+        -------
+        list[str]
+            Names of the dependent parameters.
+        """
+        dependent_parameters = super()._dependent_parameter_names()
+        if self._has_separated_creep_potentials():
+            return dependent_parameters
+        return [name for name in dependent_parameters if not name.startswith("creep_")]
+
+    def _has_separated_creep_potentials(self) -> bool:
+        return any(
+            qualifier.name == SEPARATED_CREEP_QUALIFIER and qualifier.value == "Yes"
+            for qualifier in self.model_qualifiers
+        )

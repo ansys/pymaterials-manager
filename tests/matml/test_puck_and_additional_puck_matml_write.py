@@ -75,10 +75,10 @@ def test_write_fiber_angle():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(FIBER_ANGLE, "r") as file:
+    with open(FIBER_ANGLE) as file:
         data = file.read()
         assert data == material_string
-    with open(FIBER_ANGLE_METADATA, "r") as file:
+    with open(FIBER_ANGLE_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -109,10 +109,10 @@ def test_write_puck_constants():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(PUCK, "r") as file:
+    with open(PUCK) as file:
         data = file.read()
         assert data == material_string
-    with open(PUCK_METADATA, "r") as file:
+    with open(PUCK_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -142,10 +142,10 @@ def test_write_puck_additional_constants():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(PUCK_ADDITIONAL, "r") as file:
+    with open(PUCK_ADDITIONAL) as file:
         data = file.read()
         assert data == material_string
-    with open(PUCK_ADDITIONAL_METADATA, "r") as file:
+    with open(PUCK_ADDITIONAL_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -173,9 +173,9 @@ def test_write_stress_limits():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(STRESS_LIMITS_ORTHOTROPIC, "r") as file:
+    with open(STRESS_LIMITS_ORTHOTROPIC) as file:
         data = file.read()
         assert data == material_string
-    with open(STRESS_LIMITS_ORTHOTROPIC_METADATA, "r") as file:
+    with open(STRESS_LIMITS_ORTHOTROPIC_METADATA) as file:
         data = file.read()
         assert data == metadata_string

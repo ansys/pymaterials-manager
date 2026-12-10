@@ -20,14 +20,64 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from ...models import Density, ElasticityAnisotropic, ElasticityIsotropic, ElasticityOrthotropic
+from ...models import (
+    CoefficientofThermalExpansionIsotropic,
+    CoefficientofThermalExpansionOrthotropic,
+    Density,
+    ElasticityAnisotropic,
+    ElasticityIsotropic,
+    ElasticityOrthotropic,
+    IsotropicHardening,
+    IsotropicHardeningVoceLaw,
+    SpecificHeat,
+    ThermalConductivityIsotropic,
+    ThermalConductivityOrthotropic,
+    ZeroThermalStrainReferenceTemperatureIsotropic,
+)
 from .._common import ModelInfo
 
 MATERIAL_MODEL_MAP = {
+    # Labels are the LS-DYNA field names of the constant keywords, used as keys of the
+    # translated model data. Temperature tables add an "i" suffix (e.g. ``*MAT_023``).
     Density: ModelInfo(labels=["ro"], attributes=["density"]),
+    ZeroThermalStrainReferenceTemperatureIsotropic: ModelInfo(
+        labels=["tref"], attributes=["zero_thermal_strain_reference_temperature"]
+    ),
+    CoefficientofThermalExpansionIsotropic: ModelInfo(
+        labels=["alpha"], attributes=["coefficient_of_thermal_expansion"]
+    ),
+    CoefficientofThermalExpansionOrthotropic: ModelInfo(
+        labels=["aa", "ab", "ac"],
+        attributes=[
+            "coefficient_of_thermal_expansion_x",
+            "coefficient_of_thermal_expansion_y",
+            "coefficient_of_thermal_expansion_z",
+        ],
+    ),
+    SpecificHeat: ModelInfo(labels=["hc"], attributes=["specific_heat"]),
+    ThermalConductivityIsotropic: ModelInfo(labels=["tc"], attributes=["thermal_conductivity"]),
+    ThermalConductivityOrthotropic: ModelInfo(
+        labels=["k1", "k2", "k3"],
+        attributes=[
+            "thermal_conductivity_x",
+            "thermal_conductivity_y",
+            "thermal_conductivity_z",
+        ],
+    ),
+    IsotropicHardeningVoceLaw: ModelInfo(
+        labels=["sigy", "qr1", "cr1"],
+        attributes=[
+            "initial_yield_stress",
+            "exponential_coefficient",
+            "exponential_saturation_parameter",
+        ],
+    ),
+    # Stress-strain curves, translated by a dedicated visit handler.
+    IsotropicHardening: ModelInfo(),
     ElasticityIsotropic: ModelInfo(
         labels=["e", "pr"], attributes=["youngs_modulus", "poissons_ratio"]
     ),
+    # The minor Poisson's ratios (prba, prcb, prca) are derived by the visit handler.
     ElasticityOrthotropic: ModelInfo(
         labels=[
             "ea",
@@ -36,9 +86,6 @@ MATERIAL_MODEL_MAP = {
             "gab",
             "gbc",
             "gca",
-            "prba",
-            "prcb",
-            "prca",
         ],
         attributes=[
             "youngs_modulus_x",
@@ -47,9 +94,6 @@ MATERIAL_MODEL_MAP = {
             "shear_modulus_xy",
             "shear_modulus_yz",
             "shear_modulus_xz",
-            "poissons_ratio_xy",
-            "poissons_ratio_yz",
-            "poissons_ratio_xz",
         ],
     ),
     ElasticityAnisotropic: ModelInfo(

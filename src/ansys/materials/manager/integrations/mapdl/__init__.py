@@ -20,5 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""MAPDL material reader and writer."""
+
 from .mapdl_reader import read_mapdl
 from .mapdl_writer import MapdlWriter

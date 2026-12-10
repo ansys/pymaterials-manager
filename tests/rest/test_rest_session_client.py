@@ -81,7 +81,7 @@ def test_granta_material_picker_url_contains_session_id(httpx_mock, mock_auth):
 def test_granta_material_picker_url_raises_without_session(mock_auth):
     """granta_material_picker_url should raise ValueError before create_session is called."""
     client = RestSessionClient(BASE_URL)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Session has not been initialized"):
         _ = client.granta_material_picker_url
 
 
@@ -105,7 +105,7 @@ def test_fetch_data_returns_json(httpx_mock, mock_auth):
 def test_fetch_data_raises_without_session(mock_auth):
     """fetch_data should raise ValueError when no session has been created."""
     client = RestSessionClient(BASE_URL)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Session has not been initialized"):
         client.fetch_data()
 
 

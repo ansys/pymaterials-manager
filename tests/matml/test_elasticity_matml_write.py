@@ -123,10 +123,10 @@ def test_write_constant_elastic_isotropic_material():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ISOTROPIC_ELASTICITY, "r") as file:
+    with open(ISOTROPIC_ELASTICITY) as file:
         data = file.read()
         assert data == material_string
-    with open(ISOTROPIC_ELASTICITY_METADATA, "r") as file:
+    with open(ISOTROPIC_ELASTICITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -168,10 +168,10 @@ def test_write_constant_elastic_orthotropic_material():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ORTHOTROPIC_ELASTICITY, "r") as file:
+    with open(ORTHOTROPIC_ELASTICITY) as file:
         data = file.read()
         assert data == material_string
-    with open(ORTHOTROPIC_ELASTICITY_METADATA, "r") as file:
+    with open(ORTHOTROPIC_ELASTICITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -211,10 +211,10 @@ def test_write_constant_elastic_anisotropic_material():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ANISOTROPIC_ELASTICITY, "r") as file:
+    with open(ANISOTROPIC_ELASTICITY) as file:
         data = file.read()
         assert data == material_string
-    with open(ANISOTROPIC_ELASTICITY_METADATA, "r") as file:
+    with open(ANISOTROPIC_ELASTICITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -249,10 +249,10 @@ def test_write_variable_elastic_isotropic_material():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ISOTROPIC_ELASTICITY_VARIABLE, "r") as file:
+    with open(ISOTROPIC_ELASTICITY_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(ISOTROPIC_ELASTICITY_METADATA, "r") as file:
+    with open(ISOTROPIC_ELASTICITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -293,10 +293,10 @@ def test_write_variable_elastic_orthotropic_material():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(ORTHOTROPIC_ELASTICITY_VARIABLE, "r") as file:
+    with open(ORTHOTROPIC_ELASTICITY_VARIABLE) as file:
         data = file.read()
         assert data == material_string
-    with open(ORTHOTROPIC_ELASTICITY_METADATA, "r") as file:
+    with open(ORTHOTROPIC_ELASTICITY_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 

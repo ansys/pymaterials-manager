@@ -20,5 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+"""MatML material reader and writer."""
+
 from .matml_reader import MatmlReader
 from .matml_writer import MatmlWriter

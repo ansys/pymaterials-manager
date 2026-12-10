@@ -74,10 +74,10 @@ def test_write_constant_specific_heat_volume():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(SPECIFIC_HEAT_VOLUME, "r", encoding="utf8") as file:
+    with open(SPECIFIC_HEAT_VOLUME, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(SPECIFIC_HEAT_METADATA, "r") as file:
+    with open(SPECIFIC_HEAT_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -111,10 +111,10 @@ def test_write_variable_specific_heat_volume():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(SPECIFIC_HEAT_VOLUME_VARIABLE, "r", encoding="utf8") as file:
+    with open(SPECIFIC_HEAT_VOLUME_VARIABLE, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(SPECIFIC_HEAT_METADATA, "r") as file:
+    with open(SPECIFIC_HEAT_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -148,10 +148,10 @@ def test_write_constant_specific_heat_pressure():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(SPECIFIC_HEAT_PRESSURE, "r", encoding="utf8") as file:
+    with open(SPECIFIC_HEAT_PRESSURE, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(SPECIFIC_HEAT_METADATA, "r") as file:
+    with open(SPECIFIC_HEAT_METADATA) as file:
         data = file.read()
         assert data == metadata_string
 
@@ -185,9 +185,9 @@ def test_write_variable_specific_heat_pressure():
     writer = MatmlWriter(materials)
     tree = writer._to_etree()
     material_string, metadata_string = get_material_and_metadata_from_xml(tree)
-    with open(SPECIFIC_HEAT_PRESSURE_VARIABLE, "r", encoding="utf8") as file:
+    with open(SPECIFIC_HEAT_PRESSURE_VARIABLE, encoding="utf8") as file:
         data = file.read()
         assert data == material_string
-    with open(SPECIFIC_HEAT_METADATA, "r") as file:
+    with open(SPECIFIC_HEAT_METADATA) as file:
         data = file.read()
         assert data == metadata_string

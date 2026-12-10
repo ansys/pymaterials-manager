@@ -62,6 +62,7 @@ def get_thermal_expansion_flag(qualifiers: list[ModelQualifier]) -> int:
     ----------
     qualifiers : list[ModelQualifier]
         List of model qualifiers.
+
     Returns
     -------
     int
@@ -136,6 +137,7 @@ def map_from_anisotropic_elasticity(
     ----------
     material_model : ElasticityAnisotropic
         The anisotropic elasticity material model.
+
     Returns
     -------
     list[float]
@@ -178,6 +180,7 @@ def map_from_hill_yield_criterion(
     ----------
     material_model : HillYieldCriterion
         The Hill yield criterion material model.
+
     Returns
     -------
     tuple[list[str], list[list[float]]]
