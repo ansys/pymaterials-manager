@@ -29,8 +29,8 @@
 # ## Configure the deployment
 #
 # Use :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` to select a hosted
-# deployment and optional HTTP session settings. The preview instance is used here; switch to
-# ``ConnectedMaterials.production()`` for the production cloud URL.
+# deployment and optional HTTP session settings. The production instance is used here; switch to
+# ``ConnectedMaterials.preview()`` to use the preview instance.
 #
 # The ``package_name`` filters exported models to those compatible with a target Ansys product
 # (for example ``"Workbench"`` or ``"Mechanical"``).
@@ -39,7 +39,7 @@
 from ansys.materials.manager import MaterialManager
 from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
-connection = ConnectedMaterials.preview()
+connection = ConnectedMaterials.production()
 package_name = "Workbench"
 # -
 
