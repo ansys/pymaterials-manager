@@ -42,7 +42,7 @@ It currently provides the following features:
 - Some supported material models can be read from a MatML XML file
 - Some supported material models can be written to a MatML XML file
 - Materials can be imported from Granta MI Connected Materials via the Material Picker
-  (see :ref:`ref_grantami`)
+  (see the `documentation`_)
 
 
 The following material models are supported:
@@ -76,8 +76,8 @@ To import materials from Granta MI, install the optional ``grantami`` extra:
 
 The Granta MI integration requires Granta MI 2027 R1 or later.
 
-Configure the deployment with :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`
-and load materials through :class:`~ansys.materials.manager.material_manager.MaterialManager`:
+Configure the deployment with ``ConnectedMaterials`` and load materials through
+``MaterialManager``:
 
 .. code:: python
 
@@ -89,7 +89,7 @@ and load materials through :class:`~ansys.materials.manager.material_manager.Mat
        package_name="Workbench",
    )
 
-See :ref:`ref_grantami` for MMS export, on-premises setup, authentication, and troubleshooting.
+See the `documentation`_ for MMS export, on-premises setup, authentication, and troubleshooting.
 
 Alternatively, clone and install this package with this code:
 
