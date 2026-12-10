@@ -143,7 +143,8 @@ def test_shear_factor_only_for_crystal_plasticity():
         materials=[Material(name="Ortho", material_id=1, models=[_orthotropic()])]
     ).write()[0]
     assert "XTAL" not in text
-    assert "30000000000.0" in text and "60000000000.0" not in text
+    assert "30000000000.0" in text
+    assert "60000000000.0" not in text
 
 
 def test_defaults_and_options():
