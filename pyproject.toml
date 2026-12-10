@@ -29,8 +29,8 @@ dependencies = [
 
 [project.optional-dependencies]
 grantami = [
-    "ansys-grantami-integrationcore-openapi>=0.1.0; python_version >= '3.12'",
-    "ansys-openapi-common[oidc]>=2.5.1; python_version >= '3.12'",
+    "ansys-grantami-integrationcore-openapi>=0.1.0",
+    "ansys-openapi-common[oidc]>=2.5.1",
 ]
 interpolation = [
     "ansys-dpf-core",
@@ -66,8 +66,8 @@ dev = [
     "ruff>=0.15",
     "ty>=0.0.1",
     "ansys-dyna-core>=0.9.0",
-    "ansys-grantami-integrationcore-openapi>=0.1.0; python_version >= '3.12'",
-    "ansys-openapi-common[oidc]>=2.5.1; python_version >= '3.12'",
+    "ansys-grantami-integrationcore-openapi>=0.1.0",
+    "ansys-openapi-common[oidc]>=2.5.1",
     "pytest-dotenv>=0.5.2",
 ]
 

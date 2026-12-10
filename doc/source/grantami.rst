@@ -50,7 +50,8 @@ To run the Granta MI test suite:
 
    uv run pytest tests/ -m grantami
 
-The Granta MI client requires Python 3.12 or later and Granta MI 2027 R1 or later.
+PyMaterials Manager requires Python 3.12 or later. The Granta MI client requires
+Granta MI 2027 R1 or later.
 
 Live MMS integration test
 -------------------------

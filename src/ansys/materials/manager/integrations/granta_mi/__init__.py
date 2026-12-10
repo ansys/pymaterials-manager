@@ -44,14 +44,8 @@ Requires the ``grantami`` extra::
     pip install ansys-materials-manager[grantami]
 """
 
-from __future__ import annotations
-
 import importlib
-import sys
 from typing import Any
-
-if sys.version_info < (3, 12):
-    raise ImportError("The Granta MI integration requires Python 3.12 or later.")
 
 _MISSING: list[str] = []
 try:
