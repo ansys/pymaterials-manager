@@ -76,6 +76,49 @@ def test_from_granta_material_picker_returns_material_manager(mock_session_clien
         )
 
     assert isinstance(manager, MaterialManager)
+    mock_session_client.fetch_data.assert_called_once_with()
+
+
+@pytest.mark.parametrize("create_manager", [True, False])
+def test_on_premises_picker_selection_timeout(mock_session_client, mock_reader, create_manager):
+    connection = ConnectedMaterials.on_premises("https://mi.example.com")
+    with patch("webbrowser.open"):
+        if create_manager:
+            manager = MaterialManager.from_granta_material_picker(
+                connection=connection, selection_timeout=600
+            )
+        else:
+            manager = MaterialManager()
+            manager.read_from_granta_material_picker(connection=connection, selection_timeout=600)
+
+    mock_session_client.fetch_data.assert_called_once_with(timeout=600)
+    assert "Steel" in manager.materials
+
+
+def test_on_premises_picker_default_selection_timeout(mock_session_client, mock_reader):
+    with patch("webbrowser.open"):
+        MaterialManager.from_granta_material_picker(
+            connection=ConnectedMaterials.on_premises("https://mi.example.com")
+        )
+    mock_session_client.fetch_data.assert_called_once_with()
+
+
+@pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("nan")])
+def test_on_premises_picker_rejects_invalid_selection_timeout(mock_session_client, timeout):
+    with pytest.raises(ValueError, match="selection_timeout must be positive and finite"):
+        MaterialManager.from_granta_material_picker(
+            connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+            selection_timeout=timeout,
+        )
+    mock_session_client.fetch_data.assert_not_called()
+
+
+def test_cloud_picker_rejects_custom_selection_timeout(mock_session_client):
+    with pytest.raises(ValueError, match="selection_timeout is only supported for on-premises"):
+        MaterialManager.from_granta_material_picker(
+            connection=ConnectedMaterials.production(), selection_timeout=600
+        )
+    mock_session_client.fetch_data.assert_not_called()
 
 
 def test_from_granta_material_picker_populates_materials(mock_session_client, mock_reader):

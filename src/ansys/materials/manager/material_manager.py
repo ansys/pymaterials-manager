@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 import logging
+import math
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -342,6 +343,8 @@ class MaterialManager:
         cls,
         connection: CloudConnection | OnPremisesConnection,
         package_name: str | None = None,
+        *,
+        selection_timeout: float | None = None,
     ) -> MaterialManager:
         """
         Create a :class:`MaterialManager` pre-populated from a Granta MI Material Picker session.
@@ -370,6 +373,10 @@ class MaterialManager:
             :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
             Use this to configure authentication, HTTP session settings, login timeout,
             and API routes before calling this method.
+        selection_timeout : float | None, optional
+            For on-premises deployments, maximum time in seconds to wait for a material
+            selection. Defaults to 300 seconds. This does not change the server's session expiry,
+            and network retries can extend the actual wait.
 
         Returns
         -------
@@ -380,11 +387,14 @@ class MaterialManager:
         ------
         ImportError
             If the required Granta MI client dependencies are not installed.
+        ValueError
+            If ``selection_timeout`` is not positive and finite or is used with a cloud connection.
         """
         manager = cls()
         manager.read_from_granta_material_picker(
             connection=connection,
             package_name=package_name,
+            selection_timeout=selection_timeout,
         )
         return manager
 
@@ -392,6 +402,8 @@ class MaterialManager:
         self,
         connection: CloudConnection | OnPremisesConnection,
         package_name: str | None = None,
+        *,
+        selection_timeout: float | None = None,
     ) -> None:
         """
         Fetch materials from Granta MI and add them to the library.
@@ -411,20 +423,33 @@ class MaterialManager:
         connection : CloudConnection | OnPremisesConnection
             Connection builder from
             :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials`.
+        selection_timeout : float | None, optional
+            For on-premises deployments, maximum time in seconds to wait for a material
+            selection. Defaults to 300 seconds. This does not change the server's session expiry,
+            and network retries can extend the actual wait.
 
         Raises
         ------
         ImportError
             If the required Granta MI client dependencies are not installed.
+        ValueError
+            If ``selection_timeout`` is not positive and finite or is used with a cloud connection.
         """
         import webbrowser
 
         from ansys.materials.manager.integrations.granta_mi._connection import (
+            OnPremisesConnection,
             configure_picker_builder,
         )
         from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
             GrantaMaterialReader,
         )
+
+        if selection_timeout is not None:
+            if not isinstance(connection, OnPremisesConnection):
+                raise ValueError("selection_timeout is only supported for on-premises connections.")
+            if not math.isfinite(selection_timeout) or selection_timeout <= 0:
+                raise ValueError("selection_timeout must be positive and finite.")
 
         picker = configure_picker_builder(connection, package_name=package_name)
 
@@ -432,7 +457,10 @@ class MaterialManager:
             picker_url = client.selection_url
             self._logger.info("Opening Granta selection page in browser: %s", picker_url)
             webbrowser.open(picker_url)
-            raw_data = client.fetch_data()
+            if selection_timeout is None:
+                raw_data = client.fetch_data()
+            else:
+                raw_data = client.fetch_data(timeout=selection_timeout)
 
         material_dict = GrantaMaterialReader(raw_data).convert_materials()
         if self.unit_system is not None:
