@@ -1,0 +1,176 @@
+
+
+
+
+
+
+:class:`LsDynaWriter`
+=====================
+
+
+.. py:class:: ansys.materials.manager.integrations.lsdyna.lsdyna_writer.LsDynaWriter(materials: list[ansys.materials.manager.models.Material], first_curve_id: int = 1)
+
+   Bases: :py:obj:`ansys.materials.manager.integrations.base_visitor.BaseVisitor`
+
+
+   
+   Write materials to LS-DYNA keyword cards via the visitor pattern.
+
+   Writing happens in two steps, because LS-DYNA merges several material models into one
+   keyword:
+
+   1. The ``visit`` handlers translate each material model into LS-DYNA data (values in
+      LS-DYNA conventions with their temperature grid), independent of the keyword.
+   2. For each material, the first matching card rule of ``_ls_dyna_cards`` selects and fills
+      the keyword from the data of all its models.
+
+   The keyword used for a material depends on its models and on whether they depend on the
+   temperature:
+
+   * Isotropic elasticity, constant: ``*MAT_ELASTIC``.
+   * Orthotropic elasticity, constant: ``*MAT_ORTHOTROPIC_ELASTIC``.
+   * Anisotropic elasticity: ``*MAT_ORTHOTROPIC_ELASTIC`` with the anisotropic option.
+   * Orthotropic elasticity that depends on the temperature or with thermal expansion:
+     ``*MAT_TEMPERATURE_DEPENDENT_ORTHOTROPIC``.
+   * Isotropic elasticity that depends on the temperature, without hardening:
+     ``*MAT_TEMPERATURE_DEPENDENT_ORTHOTROPIC`` with equal properties in all directions.
+   * Isotropic elasticity with multilinear isotropic hardening:
+     ``*MAT_PIECEWISE_LINEAR_PLASTICITY``, or ``*MAT_ELASTIC_VISCOPLASTIC_THERMAL`` if
+     anything depends on the temperature or the material has a thermal expansion.
+   * Isotropic elasticity with Voce hardening: ``*MAT_ELASTIC_VISCOPLASTIC_THERMAL``.
+   * Specific heat and thermal conductivity: ``*MAT_THERMAL_ISOTROPIC`` and
+     ``*MAT_THERMAL_ORTHOTROPIC``, or their ``_TD_LC`` variants if they depend on the
+     temperature.
+
+   Temperature-dependent data are written as ``*DEFINE_CURVE`` and ``*DEFINE_TABLE``
+   keywords. Their ids are shared with the load curves of the model, so ``first_curve_id``
+   can be used to avoid clashes. Temperature is the only independent parameter supported,
+   besides the plastic strain of the hardening. Values are written as given, without unit
+   conversion. The major Poisson's ratios of orthotropic elasticity (xy, yz, xz) are converted
+   to the minor ones expected by LS-DYNA (PRBA, PRCB, PRCA), e.g. PRBA = nu_xy * E_y / E_x.
+
+   :Parameters:
+
+       **materials** : :class:`python:list`\[:obj:`Material`]
+           Materials to write.
+
+       **first_curve_id** : :class:`python:int`, default: 1
+           First id used for the generated ``*DEFINE_CURVE`` and ``*DEFINE_TABLE`` keywords.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+
+.. py:currentmodule:: LsDynaWriter
+
+Overview
+--------
+
+.. tab-set::
+
+
+
+   .. tab-item:: Methods
+
+      .. list-table::
+          :header-rows: 0
+          :widths: auto
+
+          * - :py:attr:`~visit`
+            - Translate a material model into LS-DYNA data, dispatched by model type.
+          * - :py:attr:`~write`
+            - Write models to deck.
+
+
+
+
+
+
+
+
+Import detail
+-------------
+
+.. code-block:: python
+
+    from ansys.materials.manager.integrations.lsdyna.lsdyna_writer import LsDynaWriter
+
+
+
+Method detail
+-------------
+
+.. py:method:: visit(material_model: ansys.materials.manager.models.MaterialModel, *, material_name: str) -> None
+
+   
+   Translate a material model into LS-DYNA data, dispatched by model type.
+
+
+
+
+
+
+
+
+
+   :Raises:
+
+       :obj:`UnsupportedMaterialModelError`
+           If no visit handler exists for the model type.
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+.. py:method:: write(deck: ansys.materials.manager.models._common._DynaDeck | None = None) -> list[ansys.materials.manager.models._common._DynaKeywordBase] | None
+
+   
+   Write models to deck.
+
+
+   :Parameters:
+
+       **deck** : :obj:`Deck` | :data:`python:None`
+           Deck to write to. If None, return the material keywords.
+
+
+
+   :Returns:
+
+       :class:`python:list`\[:obj:`KeywordBase`] | :data:`python:None`
+           List of material keywords if deck is None, else None.
+
+
+
+
+
+
+
+
+
+
+
+   ..
+       !! processed by numpydoc !!
+
+
+
+
