@@ -118,9 +118,13 @@ class _Connection:
 class CloudConnection(_Connection):
     """Connection to a hosted Granta MI deployment, supporting the Material Picker."""
 
-    def __init__(self, environment: GrantaMIEnvironment) -> None:
+    def __init__(
+        self,
+        environment: GrantaMIEnvironment,
+        session_configuration: SessionConfiguration | None = None,
+    ) -> None:
         """Configure the hosted URL and its OIDC preset."""
-        super().__init__(environment.value)
+        super().__init__(environment.value, session_configuration)
         self._oidc_preset = get_oidc_config_for_url(self.base_url)
 
 
@@ -176,28 +180,38 @@ class ConnectedMaterials:
     """
 
     @staticmethod
-    def production() -> CloudConnection:
+    def production(*, session_configuration: SessionConfiguration | None = None) -> CloudConnection:
         """
         Configure a connection to the Ansys cloud production Granta MI instance.
 
+        Parameters
+        ----------
+        session_configuration : SessionConfiguration | None
+            HTTP session settings applied when creating the connection.
+
         Returns
         -------
         CloudConnection
             Connection builder.
         """
-        return CloudConnection(GrantaMIEnvironment.PRODUCTION)
+        return CloudConnection(GrantaMIEnvironment.PRODUCTION, session_configuration)
 
     @staticmethod
-    def preview() -> CloudConnection:
+    def preview(*, session_configuration: SessionConfiguration | None = None) -> CloudConnection:
         """
         Configure a connection to the Ansys cloud preview Granta MI instance.
 
+        Parameters
+        ----------
+        session_configuration : SessionConfiguration | None
+            HTTP session settings applied when creating the connection.
+
         Returns
         -------
         CloudConnection
             Connection builder.
         """
-        return CloudConnection(GrantaMIEnvironment.PREVIEW)
+        return CloudConnection(GrantaMIEnvironment.PREVIEW, session_configuration)
 
     @staticmethod
     def on_premises(

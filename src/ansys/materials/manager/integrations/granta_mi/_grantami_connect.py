@@ -25,7 +25,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from copy import copy
 import logging
 from types import ModuleType
 from typing import TYPE_CHECKING
@@ -102,13 +101,12 @@ def _verify_api_reachable(api_client: ApiClient, api_url: str) -> None:
 def _ensure_connection_authenticated(
     connection: CloudConnection | OnPremisesConnection,
     service_api_url: str,
-    session_configuration: SessionConfiguration,
     login_timeout: int,
 ) -> None:
     if connection._factory._configured:
         return
     if connection._oidc_preset is not None:
-        factory = ApiClientFactory(service_api_url, session_configuration)
+        factory = ApiClientFactory(service_api_url, connection.session_configuration)
         factory.with_oidc(oidc_configuration=connection._oidc_preset).authorize(
             login_timeout=login_timeout
         )
@@ -127,9 +125,7 @@ def connect_service_api[ApiClientT](
     models_module: ModuleType,
     api_factory: Callable[[ApiClient], ApiClientT],
     *,
-    session_configuration: SessionConfiguration | None = None,
     login_timeout: int = 120,
-    minimum_request_timeout: int | None = None,
 ) -> tuple[ApiClientT, ApiClient]:
     """
     Authenticate using a deployment connection and return a service API client.
@@ -144,12 +140,8 @@ def connect_service_api[ApiClientT](
         Generated models module passed to ``ApiClient.setup_client``.
     api_factory : Callable
         Callable that wraps the connected :class:`ApiClient` in a generated API class.
-    session_configuration : SessionConfiguration | None
-        Optional HTTP session settings override for the service client.
     login_timeout : int
         Seconds to wait for interactive OIDC login when a hosted OIDC preset applies.
-    minimum_request_timeout : int | None
-        When set, ensure the service client uses at least this request timeout in seconds.
 
     Returns
     -------
@@ -161,27 +153,16 @@ def connect_service_api[ApiClientT](
     GrantaMIError
         If authentication or client setup fails.
     """
-    session_configuration = prepare_session_configuration(
-        copy(session_configuration)
-        if session_configuration is not None
-        else copy(connection.session_configuration)
-    )
-    if minimum_request_timeout is not None and session_configuration.request_timeout < (
-        minimum_request_timeout
-    ):
-        session_configuration.request_timeout = minimum_request_timeout
-
     try:
         _ensure_connection_authenticated(
             connection,
             service_api_url,
-            session_configuration,
             login_timeout,
         )
         api_client = ApiClient(
             connection._factory._session,
             service_api_url,
-            session_configuration,
+            connection.session_configuration,
         )
     except (ImportError, ValueError) as exc:
         raise GrantaMIError(f"Authentication failed: {exc}") from exc

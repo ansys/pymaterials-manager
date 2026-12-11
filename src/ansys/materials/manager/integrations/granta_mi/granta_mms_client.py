@@ -58,7 +58,7 @@ from ansys.grantami.integrationcore_openapi.material_models.models import (
     ModelExportRequest,
     ModelExportResponse,
 )
-from ansys.openapi.common import ApiException, SessionConfiguration
+from ansys.openapi.common import ApiException
 
 from ._exceptions import GrantaMIError
 from ._grantami_connect import connect_service_api
@@ -78,8 +78,6 @@ class GrantaMmsClient:
     ----------
     connection : OnPremisesConnection
         Authenticated on-premises deployment connection.
-    session_configuration : SessionConfiguration | None
-        Optional HTTP session settings passed to :class:`~ansys.openapi.common.ApiClientFactory`.
     mms_api_path : str | None
         Path to the MMS API root relative to ``base_url``.
         Defaults to :data:`~ansys.materials.manager.integrations.granta_mi.DEFAULT_MMS_API_PATH`.
@@ -91,7 +89,6 @@ class GrantaMmsClient:
     def __init__(
         self,
         connection: OnPremisesConnection,
-        session_configuration: SessionConfiguration | None = None,
         mms_api_path: str | None = None,
         mms_api_url: str | None = None,
     ) -> None:
@@ -117,7 +114,6 @@ class GrantaMmsClient:
             api_url=mms_api_url,
             default_path=DEFAULT_MMS_API_PATH,
         )
-        self._session_configuration = session_configuration
         self._api: ModelsApi | None = None
         self._api_client = None
 
@@ -134,7 +130,6 @@ class GrantaMmsClient:
             api_url,
             mms_models,
             ModelsApi,
-            session_configuration=self._session_configuration,
             login_timeout=self._connection._login_timeout,
         )
 

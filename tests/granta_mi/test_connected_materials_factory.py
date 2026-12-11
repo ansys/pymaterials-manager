@@ -224,7 +224,6 @@ def test_session_configuration_is_forwarded_to_service_connect():
     with patch(_CONNECT_SERVICE_PICKER) as mock_connect:
         mock_connect.return_value = (MagicMock(), MagicMock())
         client._ensure_connected()
-    assert mock_connect.call_args.kwargs["session_configuration"] is None
     assert mock_connect.call_args.args[0].session_configuration.request_timeout == 45
     assert mock_connect.call_args.args[0].session_configuration.verify_ssl is False
 
@@ -262,9 +261,7 @@ def test_cloud_authentication_uses_and_reuses_preset(cloud, oidc):
         factory = factory_class.return_value
         factory._session = session
         for _ in range(2):
-            _ensure_connection_authenticated(
-                connection, "https://example.com/is/api/v1", connection.session_configuration, 30
-            )
+            _ensure_connection_authenticated(connection, "https://example.com/is/api/v1", 30)
     factory.with_oidc.assert_called_once_with(oidc_configuration=oidc)
     factory.with_oidc.return_value.authorize.assert_called_once_with(login_timeout=30)
     assert connection._factory._session is session

@@ -22,9 +22,11 @@
 
 from unittest.mock import MagicMock, patch
 
-from ansys.openapi.common import ApiClientFactory, ApiException
+from ansys.openapi.common import ApiClientFactory, ApiException, SessionConfiguration
 import pytest
 
+from ansys.materials.manager.integrations.granta_mi import GrantaMmsClient, GrantaPickerClient
+from ansys.materials.manager.integrations.granta_mi._connection import ConnectedMaterials
 from ansys.materials.manager.integrations.granta_mi._exceptions import GrantaMIError
 from ansys.materials.manager.integrations.granta_mi._grantami_auth import AnsysIDProduction
 from ansys.materials.manager.integrations.granta_mi._grantami_connect import (
@@ -36,6 +38,47 @@ from ansys.materials.manager.integrations.granta_mi._grantami_connect import (
 def test_prepare_session_configuration_sets_user_agent():
     session = prepare_session_configuration()
     assert "ansys-materials-manager" in session.headers["User-Agent"]
+
+
+@pytest.mark.parametrize("service", ["picker", "mms", "cloud"])
+def test_connection_settings_configure_service_transport(service):
+    session = SessionConfiguration(
+        verify_ssl=False,
+        request_timeout=45,
+        headers={"X-Test": "configured"},
+        proxies={"https": "http://proxy.example.com"},
+    )
+    if service == "cloud":
+        connection = ConnectedMaterials.production(session_configuration=session)
+    else:
+        connection = ConnectedMaterials.on_premises(
+            "https://mi.example.com", session_configuration=session
+        )
+        connection._configured = True
+    client = connection.mms().connect() if service == "mms" else GrantaPickerClient(connection)
+
+    with (
+        patch.object(ApiClientFactory, "with_oidc", return_value=MagicMock()),
+        patch(
+            "ansys.materials.manager.integrations.granta_mi._grantami_connect._verify_api_reachable"
+        ),
+    ):
+        _, api_client = client._connect_via_connection()
+
+    assert api_client.rest_client is connection._factory._session
+    assert api_client.configuration is connection.session_configuration
+    assert api_client.rest_client.verify is False
+    assert api_client.rest_client.headers["X-Test"] == "configured"
+    assert api_client.rest_client.proxies["https"] == "http://proxy.example.com"
+    assert api_client.rest_client.get_adapter("https://").timeout == 45
+    assert api_client.configuration.request_timeout == 45
+
+
+@pytest.mark.parametrize("client_class", [GrantaPickerClient, GrantaMmsClient])
+def test_service_clients_reject_per_client_session_settings(client_class):
+    connection = ConnectedMaterials.on_premises("https://mi.example.com")
+    with pytest.raises(TypeError, match="session_configuration"):
+        client_class(connection, session_configuration=SessionConfiguration())
 
 
 def test_connect_grantami_api_returns_api_and_client():

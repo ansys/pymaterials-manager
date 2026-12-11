@@ -53,7 +53,6 @@ Example
 
 from __future__ import annotations
 
-from copy import copy
 import logging
 import time
 from typing import TYPE_CHECKING
@@ -67,7 +66,7 @@ from ansys.grantami.integrationcore_openapi.integration.models import (
     SessionSettings,
 )
 from ansys.grantami.integrationcore_openapi.material_models.models import ModelExportResponse
-from ansys.openapi.common import ApiException, SessionConfiguration, Unset
+from ansys.openapi.common import ApiException, Unset
 import requests
 
 from ._exceptions import GrantaMIError
@@ -117,10 +116,6 @@ class GrantaPickerClient:
     package_name : str, optional
         The package name used to define which material models are exported from
         Granta MI.
-    session_configuration : SessionConfiguration | None
-        Optional HTTP session settings for the underlying ``requests`` session.
-        When ``None``, defaults from :class:`~ansys.openapi.common.SessionConfiguration`
-        are used.
     integration_api_path : str | None
         Path to the Integration Service API root relative to ``base_url``.
         Defaults to the deployment-specific Integration Service path.
@@ -136,7 +131,6 @@ class GrantaPickerClient:
         self,
         connection: CloudConnection | OnPremisesConnection,
         package_name: str | None = None,
-        session_configuration: SessionConfiguration | None = None,
         integration_api_path: str | None = None,
         integration_api_url: str | None = None,
         selection_path: str | None = None,
@@ -170,7 +164,6 @@ class GrantaPickerClient:
         )
         self._session_id: str | None = None
         self._package_name = package_name
-        self._session_configuration = session_configuration
         self._api: DefaultApi | None = None
         self._api_client = None
 
@@ -183,15 +176,11 @@ class GrantaPickerClient:
         _logger.info(
             "Authenticating with Granta MI Integration Service at %s…", self._integration_api_url
         )
-        session_configuration = (
-            copy(self._session_configuration) if self._session_configuration is not None else None
-        )
         return connect_service_api(
             self._connection,
             self._integration_api_url,
             integration_models,
             DefaultApi,
-            session_configuration=session_configuration,
             login_timeout=self._connection._login_timeout,
         )
 
