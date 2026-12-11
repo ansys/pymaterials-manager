@@ -25,22 +25,24 @@ from typing import ClassVar
 from ansys.units import Quantity
 import pytest
 
-from ansys.materials.manager.integrations import RestMaterialReader
 from ansys.materials.manager.integrations._common import ModelInfo
-from ansys.materials.manager.integrations.rest._rest_model_map import (
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_INFO_MAP,
     MODEL_ID_MAP,
     _tabular_reader,
 )
-from ansys.materials.manager.integrations.rest._rest_reader import (
+from ansys.materials.manager.integrations.granta_mi._granta_reader import (
     get_dimensionality,
     get_tabular_property,
 )
-from ansys.materials.manager.models import (
-    Density,
-    IsotropicHardening,
-    TabularQuantity,
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    GrantaMaterialReader,
+)
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.isotropic_hardening import IsotropicHardening
+from ansys.materials.manager.models._material_models.tensile_strength import (
     TensileStrengthUltimate,
     TensileStrengthYield,
 )
@@ -83,6 +85,80 @@ class TestTabularReader:
         section = {"properties": []}
         tabular_quantity = get_tabular_property(section, "Density")
         assert tabular_quantity is None
+
+    def test_scaled_units_in_tabular_columns(self):
+        section = {
+            "properties": [
+                {
+                    "name": "Stress",
+                    "columns": [
+                        {
+                            "name": "Stress",
+                            "unit": "psi",
+                            "isFreeParameter": False,
+                            "numericValues": [1.0, 2.0],
+                        },
+                        {
+                            "name": "Strain",
+                            "unit": "% strain",
+                            "isFreeParameter": True,
+                            "numericValues": [1.0, 5.0],
+                        },
+                    ],
+                }
+            ]
+        }
+        quantity = get_tabular_property(section, "Stress")
+        assert list(quantity.values.to("Pa").value) == pytest.approx(
+            [6894.75729317, 13789.51458634]
+        )
+        assert list(quantity.independent_parameters[0].values.value) == pytest.approx([0.01, 0.05])
+
+    def test_get_tabular_property_from_shared_columns(self):
+        section = {
+            "properties": [
+                {
+                    "name": "Elasticity, isotropic with temperature",
+                    "columns": [
+                        {
+                            "name": "Tensile modulus",
+                            "unit": "Pa",
+                            "isFreeParameter": False,
+                            "numericValues": [2e11, 1.9e11],
+                        },
+                        {
+                            "name": "Poisson's ratio",
+                            "isFreeParameter": False,
+                            "numericValues": [0.3, 0.31],
+                        },
+                        {
+                            "name": "Temperature",
+                            "unit": "\u00b0C",
+                            "isFreeParameter": True,
+                            "numericValues": [20.0, 100.0],
+                        },
+                    ],
+                }
+            ]
+        }
+        modulus = get_tabular_property(section, "Tensile modulus")
+        ratio = get_tabular_property(section, "Poisson's ratio")
+        assert list(modulus.value) == pytest.approx([2e11, 1.9e11])
+        assert modulus.unit == "Pa"
+        assert list(ratio.value) == pytest.approx([0.3, 0.31])
+        assert ratio.unit == ""
+        for quantity in (modulus, ratio):
+            assert quantity.independent_parameters[0].name == "Temperature"
+            assert list(quantity.independent_parameters[0].values.value) == pytest.approx(
+                [20.0, 100.0]
+            )
+        assert get_tabular_property(section, "Temperature") is None
+        section["properties"][0]["columns"][0]["unit"] = "unknown"
+        assert list(get_tabular_property(section, "Poisson's ratio").value) == pytest.approx(
+            [0.3, 0.31]
+        )
+        section["properties"][0]["name"] = "Elasticity"
+        assert get_tabular_property(section, "Elasticity") is None
 
     def test_read_density_with_temp(self):
         section = tabular_density_section([20.0, 100.0], [7800.0, 7750.0])
@@ -319,8 +395,8 @@ class TestDimensionalityPreference:
             ]
         )
 
-        result = RestMaterialReader(raw).convert_materials()
-        model = result["Steel"].get_model_by_name("Tensile Strength, Ultimate")
+        result = GrantaMaterialReader(raw).convert_materials()
+        model = result["mat-1"].get_model_by_name("Tensile Strength, Ultimate")
         assert model is not None
         assert not isinstance(model.tensile_strength_ultimate, TabularQuantity)
         assert model.tensile_strength_ultimate.value[0] == pytest.approx(480e6)
@@ -344,8 +420,8 @@ class TestDimensionalityPreference:
             ]
         )
 
-        result = RestMaterialReader(raw).convert_materials()
-        model = result["Steel"].get_model_by_name("Tensile Strength, Yield")
+        result = GrantaMaterialReader(raw).convert_materials()
+        model = result["mat-1"].get_model_by_name("Tensile Strength, Yield")
         assert model is not None
         assert not isinstance(model.tensile_strength_yield, TabularQuantity)
         assert model.tensile_strength_yield.value[0] == pytest.approx(310e6)
@@ -373,11 +449,12 @@ class TestDimensionalityPreference:
         )
 
         with caplog.at_level(
-            logging.DEBUG, logger="ansys.materials.manager.integrations.rest.rest_material_reader"
+            logging.DEBUG,
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
-            result = RestMaterialReader(raw).convert_materials()
+            result = GrantaMaterialReader(raw).convert_materials()
 
-        density_model = result["Steel"].get_model_by_name("Density")
+        density_model = result["mat-1"].get_model_by_name("Density")
         assert density_model is not None
         assert isinstance(density_model.density, TabularQuantity)
         assert len(density_model.density.value) == 2
@@ -386,6 +463,42 @@ class TestDimensionalityPreference:
         assert any(
             "density.with.temp" in r.message for r in caplog.records if r.levelno == logging.DEBUG
         )
+
+    @pytest.mark.parametrize(
+        "failure", ["unknown_unit", "missing_property", "empty_values", "empty_parameter"]
+    )
+    def test_unusable_tabular_section_falls_back_to_scalar(self, failure, caplog):
+        MODEL_ID_MAP["density"] = Density
+        MATERIAL_MODEL_MAP[Density] = ModelInfo(labels=["Density"], attributes=["density"])
+        MODEL_ID_MAP["density.with.temp"] = Density
+        MODEL_ID_INFO_MAP["density.with.temp"] = ModelInfo(
+            method_read=_tabular_reader(("density", "Density"))
+        )
+        tabular = tabular_density_section([20.0], [7810.0])
+        if failure == "unknown_unit":
+            tabular["properties"][0]["columns"][0]["unit"] = "unknown"
+        elif failure == "missing_property":
+            tabular["properties"][0]["name"] = "Other"
+            tabular["properties"][0]["columns"][0]["name"] = "Other"
+        elif failure == "empty_values":
+            tabular["properties"][0]["columns"][0]["numericValues"] = []
+        else:
+            tabular["properties"][0]["columns"][1]["numericValues"] = []
+        raw = minimal_json(
+            models=[
+                {
+                    "modelId": "density",
+                    "properties": [{"name": "Density", "unit": "kg/m^3", "numericValue": 7800.0}],
+                },
+                tabular,
+            ]
+        )
+
+        model = GrantaMaterialReader(raw).convert_materials()["mat-1"].get_model_by_name("Density")
+
+        assert model.density.value[0] == pytest.approx(7800.0)
+        assert not isinstance(model.density, TabularQuantity)
+        assert "has no usable values" in caplog.text
 
     def test_dimensionality_tie_skips_and_warns(self, caplog):
         """Two model sections with equal dimensionality for the same class should both be skipped"""
@@ -409,11 +522,12 @@ class TestDimensionalityPreference:
         )
 
         with caplog.at_level(
-            logging.WARNING, logger="ansys.materials.manager.integrations.rest.rest_material_reader"
+            logging.WARNING,
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
-            result = RestMaterialReader(raw).convert_materials()
+            result = GrantaMaterialReader(raw).convert_materials()
 
-        assert result["Steel"].get_model_by_name("Density") is None
+        assert result["mat-1"].get_model_by_name("Density") is None
         assert any(
             "equal dimensionality" in r.message
             for r in caplog.records
@@ -457,9 +571,9 @@ class TestDimensionalityPreference:
         )
 
         with caplog.at_level(logging.WARNING):
-            result = RestMaterialReader(raw).convert_materials()
+            result = GrantaMaterialReader(raw).convert_materials()
 
-        assert "Steel" in result
+        assert "mat-1" in result
         assert any(
             "unit" in r.message.lower() for r in caplog.records if r.levelno == logging.WARNING
         )
@@ -468,8 +582,8 @@ class TestDimensionalityPreference:
 class TestMultilinearHardening:
     """Tests for the multilinear.hardening → IsotropicHardening mapping."""
 
-    _STRAINS: ClassVar[list[float]] = [0.0, 0.002, 0.004, 0.006]
-    _STRESSES: ClassVar[list[float]] = [204267400.0, 215867000.0, 227161500.0, 238158400.0]
+    _STRAINS: ClassVar = [0.0, 0.002, 0.004, 0.006]
+    _STRESSES: ClassVar = [204267400.0, 215867000.0, 227161500.0, 238158400.0]
 
     @pytest.fixture
     def section(self):
@@ -498,8 +612,8 @@ class TestMultilinearHardening:
     @pytest.fixture
     def model(self, section):
         raw = minimal_json(models=[section])
-        result = RestMaterialReader(raw).convert_materials()
-        return result["Steel"].get_model_by_name("Isotropic Hardening")
+        result = GrantaMaterialReader(raw).convert_materials()
+        return result["mat-1"].get_model_by_name("Isotropic Hardening")
 
     def test_model_is_populated(self, model):
         """The IsotropicHardening model should be present in the material."""
@@ -531,8 +645,8 @@ class TestMultilinearHardening:
 
     def test_broad_coverage_payload_includes_hardening(self):
         """BROAD_COVERAGE_PAYLOAD should produce an IsotropicHardening model."""
-        result = RestMaterialReader(BROAD_COVERAGE_PAYLOAD).convert_materials()
-        material = result.get("Synthetic Carbon Steel")
+        result = GrantaMaterialReader(BROAD_COVERAGE_PAYLOAD).convert_materials()
+        material = result.get("00000000-0000-0000-0000-000000000002")
         assert material is not None
         model = material.get_model_by_name("Isotropic Hardening")
         assert model is not None

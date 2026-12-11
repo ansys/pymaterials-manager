@@ -22,22 +22,30 @@
 
 import pytest
 
-from ansys.materials.manager.integrations import RestMaterialReader
 from ansys.materials.manager.integrations._common import ModelInfo
-from ansys.materials.manager.integrations.rest._rest_model_map import (
+from ansys.materials.manager.integrations.granta_mi._granta_model_map import (
     MATERIAL_MODEL_MAP,
     MODEL_ID_INFO_MAP,
     MODEL_ID_MAP,
     _tabular_reader,
 )
-from ansys.materials.manager.models import (
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    GrantaMaterialReader,
+)
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
+from ansys.materials.manager.models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
     CoefficientofThermalExpansionIsotropic,
-    Density,
+)
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.elasticity_isotropic import (
     ElasticityIsotropic,
-    SpecificHeat,
-    TabularQuantity,
+)
+from ansys.materials.manager.models._material_models.specific_heat import SpecificHeat
+from ansys.materials.manager.models._material_models.tensile_strength import (
     TensileStrengthUltimate,
     TensileStrengthYield,
+)
+from ansys.materials.manager.models._material_models.thermal_conductivity_isotropic import (
     ThermalConductivityIsotropic,
 )
 
@@ -120,8 +128,8 @@ class TestIntegration:
         """Tabular models with mismatched E/ν temperature grids are accepted."""
         _register_all_tabular_models()
 
-        result = RestMaterialReader(MIXED_TEMPERATURE_GRIDS_PAYLOAD).convert_materials()
-        mat = result["Synthetic Alloy A"]
+        result = GrantaMaterialReader(MIXED_TEMPERATURE_GRIDS_PAYLOAD).convert_materials()
+        mat = result["00000000-0000-0000-0000-000000000001"]
 
         density_model = mat.get_model_by_name("Density")
         assert density_model is not None
@@ -152,13 +160,14 @@ class TestIntegration:
 
         with caplog.at_level(
             logging.WARNING,
-            logger="ansys.materials.manager.integrations.rest.rest_material_reader",
+            logger="ansys.materials.manager.integrations.granta_mi.granta_material_reader",
         ):
-            result = RestMaterialReader(BROAD_COVERAGE_PAYLOAD).convert_materials()
+            result = GrantaMaterialReader(BROAD_COVERAGE_PAYLOAD).convert_materials()
 
-        assert "Synthetic Carbon Steel" in result
-        mat = result["Synthetic Carbon Steel"]
-        assert mat.mat_id == "00000000 - 0000-0000 - 0000-000000000002"
+        assert "00000000-0000-0000-0000-000000000002" in result
+        mat = result["00000000-0000-0000-0000-000000000002"]
+        assert mat.mat_id == 1
+        assert mat.guid == "00000000-0000-0000-0000-000000000002"
 
         density_model = mat.get_model_by_name("Density")
         assert density_model is not None

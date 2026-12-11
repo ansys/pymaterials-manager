@@ -9,6 +9,7 @@
    :hidden:
    :maxdepth: 3
 
+   grantami
    api/index
    developer_guide
    contributing

@@ -22,7 +22,7 @@
 
 import math
 
-from ansys.units import Quantity, UnitSystem
+from ansys.units import PreferredUnits, Quantity, UnitSystem
 import pytest
 
 from ansys.materials.manager.models import (
@@ -267,6 +267,65 @@ def test_convert_density_independent_parameter_to_si():
     assert math.isclose(density.density.value[1], 2000.0, rel_tol=1e-6)
     assert math.isclose(density.independent_parameters[0].values.value[0], 273.15, rel_tol=1e-6)
     assert math.isclose(density.independent_parameters[0].values.value[1], 373.15, rel_tol=1e-6)
+
+
+def test_convert_independent_parameter_limits_to_si():
+    parameter = IndependentParameter(
+        name="Temperature",
+        values=Quantity(value=[0.0, 100.0], units="C"),
+        default_value=25,
+        lower_limit=0,
+        upper_limit=100,
+    )
+    density = Density(
+        density=Quantity(value=[1.0, 2.0], units="g cm^-3"),
+        independent_parameters=[parameter],
+    )
+
+    density.convert_to_unit_system(SI)
+
+    converted = density.independent_parameters[0]
+    assert converted.default_value == pytest.approx(298.15)
+    assert converted.lower_limit == pytest.approx(273.15)
+    assert converted.upper_limit == pytest.approx(373.15)
+
+
+def test_convert_tabular_values_and_independent_grids():
+    temperature = IndependentParameter(
+        name="Temperature",
+        values=Quantity(value=[0.0, 100.0], units="C"),
+        default_value=25.0,
+        lower_limit="0",
+        upper_limit="Program Controlled",
+    )
+    table = TabularQuantity(
+        values=Quantity(value=[1.0, 2.0], units="MPa"),
+        independent_parameters=[temperature, IndependentParameter(name="Empty")],
+    )
+    elasticity = ElasticityIsotropic(
+        youngs_modulus=table,
+        poissons_ratio=TabularQuantity(
+            values=Quantity(value=[0.3, 0.4], units=""),
+            independent_parameters=[temperature],
+        ),
+    )
+
+    elasticity.convert_to_unit_system(SI, PreferredUnits(["Pa"]))
+
+    assert elasticity.youngs_modulus.values.value == pytest.approx([1e6, 2e6])
+    assert str(elasticity.youngs_modulus.values.unit) == "Pa"
+    assert elasticity.youngs_modulus.independent_parameters[0].values.value == pytest.approx(
+        [273.15, 373.15]
+    )
+    assert elasticity.poissons_ratio.independent_parameters[0].values.value == pytest.approx(
+        [273.15, 373.15]
+    )
+    parameter = elasticity.youngs_modulus.independent_parameters[0]
+    assert parameter.default_value == pytest.approx(298.15)
+    assert float(parameter.lower_limit) == pytest.approx(273.15)
+    assert parameter.upper_limit == "Program Controlled"
+    assert elasticity.youngs_modulus.independent_parameters[1].values is None
+    assert temperature.values.value == pytest.approx([0.0, 100.0])
 
 
 def test_convert_elasticity_youngs_modulus_to_si():

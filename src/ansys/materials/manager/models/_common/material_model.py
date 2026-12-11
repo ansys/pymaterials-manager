@@ -104,6 +104,33 @@ def requires_dpf_271(func):
     return wrapper
 
 
+def _convert_independent_parameter(
+    parameter: IndependentParameter,
+    unit_system: UnitSystem,
+    preferred_units: PreferredUnits | None,
+) -> IndependentParameter:
+    if parameter.values is None:
+        return parameter.model_copy()
+
+    original_values = parameter.values
+    updates: dict[str, Any] = {
+        "values": original_values.convert(unit_system, preferred_units=preferred_units)
+    }
+    for field in ("default_value", "lower_limit", "upper_limit"):
+        value = getattr(parameter, field)
+        if value is None:
+            continue
+        try:
+            numeric_value = float(value)
+        except ValueError:
+            continue
+        converted = Quantity(value=numeric_value, units=original_values.unit).convert(
+            unit_system, preferred_units=preferred_units
+        )
+        updates[field] = str(converted.value) if isinstance(value, str) else converted.value
+    return parameter.model_copy(update=updates)
+
+
 class MaterialModel(BaseModel, abc.ABC):
     """A base class for representing a material model."""
 
@@ -567,8 +594,23 @@ class MaterialModel(BaseModel, abc.ABC):
             if isinstance(value, Quantity):
                 new_value = value.convert(unit_system, preferred_units=preferred_units)
                 setattr(self, param, new_value)
+            elif isinstance(value, TabularQuantity):
+                parameters = [
+                    _convert_independent_parameter(ip, unit_system, preferred_units)
+                    for ip in value.independent_parameters
+                ]
+                setattr(
+                    self,
+                    param,
+                    TabularQuantity(
+                        values=value.values.convert(unit_system, preferred_units=preferred_units),
+                        independent_parameters=parameters,
+                    ),
+                )
         if self.independent_parameters is not None:
             for ip in self.independent_parameters:
-                if isinstance(ip.values, Quantity):
-                    new_values = ip.values.convert(unit_system, preferred_units=preferred_units)
-                    ip.values = new_values
+                converted = _convert_independent_parameter(ip, unit_system, preferred_units)
+                ip.values = converted.values
+                ip.default_value = converted.default_value
+                ip.lower_limit = converted.lower_limit
+                ip.upper_limit = converted.upper_limit
