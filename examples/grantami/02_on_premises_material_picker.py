@@ -34,6 +34,8 @@
 # * :meth:`~ansys.openapi.common.ApiClientFactory.with_credentials` for username and password
 # * :meth:`~ansys.openapi.common.ApiClientFactory.with_oidc` for OpenID Connect
 #
+# With OIDC, the connection discovers authentication settings from Granta MI.
+#
 # If your deployment uses non-default Integration Service routes, uncomment and set the optional
 # path overrides on the picker builder.
 

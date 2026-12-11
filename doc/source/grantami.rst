@@ -50,8 +50,10 @@ To run the Granta MI test suite:
 
    uv run pytest tests/ -m grantami
 
-PyMaterials Manager requires Python 3.12 or later. The Granta MI client requires
-Granta MI 2027 R1 or later.
+PyMaterials Manager requires Python 3.12 or later. The Granta MI client requires:
+
+* Integration Service 2027 R1 or later.
+* Material Model Service 2027 R1 or later.
 
 Live MMS integration test
 -------------------------
@@ -162,7 +164,7 @@ under ``examples/grantami/`` in the repository:
 
 * ``00_cloud_material_picker.py``: cloud Material Picker import flow
 * ``01_on_premises_mms_export.py``: on-premises direct MMS export by record history GUID
-* ``02_on_premises_material_picker.py``: on-premises Material Picker with explicit OIDC placeholders
+* ``02_on_premises_material_picker.py``: on-premises Material Picker with OIDC discovery
 
 See ``examples/README.md`` for setup instructions. The scripts can be opened directly
 in JupyterLab for step-by-step execution.
@@ -174,39 +176,32 @@ Deployment configuration
 :class:`~ansys.openapi.common.ApiClientFactory` (the same pattern as ``grantami-recordlists``).
 Chain authentication, pick a service, then connect:
 
-.. code:: text
+.. code:: python
 
-   ConnectedMaterials.production()
-       .with_login_timeout(...)
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
+
+   with (
+       ConnectedMaterials.production()
+       .with_login_timeout(120)
        .picker(package_name="Workbench")
-       .with_integration_api_path(...)    # picker route overrides
        .connect()
+   ) as picker:
+       ...
 
-   ConnectedMaterials.on_premises("http://my_mi_server")
+   with (
+       ConnectedMaterials.on_premises("https://mi.example.com")
        .with_autologon()
        .mms()
        .connect()
+   ) as mms:
+       ...
 
 Standard Ansys cloud
 --------------------
 
 Use :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.production` or
 :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.preview`; no URL or OIDC
-configuration is required:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 25 45 30
-
-   * - Factory method
-     - Base URL
-     - OIDC preset
-   * - ``ConnectedMaterials.production()``
-     - ``https://grantamaterials.ansys.com``
-     - ``AnsysIDProduction``
-   * - ``ConnectedMaterials.preview()``
-     - ``https://test-grantami.awsansys7np.onscale.com``
-     - ``AnsysIDPreview``
+configuration is required.
 
 Lower-level picker session with the factory:
 
@@ -240,7 +235,7 @@ the first :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaMmsClient
 call authenticates if needed and performs the export.
 
 On-premises deployments
-----------------------
+-----------------------
 
 For on-premises Granta MI, use
 :meth:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials.on_premises`
@@ -263,22 +258,16 @@ and HTTP session settings there, then pass ``package_name`` to
 
 .. code:: python
 
-   from ansys.openapi.common import OIDCConfiguration, SessionConfiguration
+   from ansys.openapi.common import SessionConfiguration
    from ansys.materials.manager.material_manager import MaterialManager
    from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 
-   oidc_config = OIDCConfiguration(
-       client_id="your-public-client-id",
-       well_known_url="https://idp.example.com/.well-known/openid-configuration",
-       scopes=["openid", "offline_access"],
-       redirect_uri_port=32284,
-   )
    session = SessionConfiguration(verify_ssl=True, request_timeout=60)
 
    manager = MaterialManager.from_granta_material_picker(
        connection=(
            ConnectedMaterials.on_premises("https://grantami.example.com", session_configuration=session)
-           .with_oidc(oidc_configuration=oidc_config)
+           .with_oidc()
            .authorize()
        ),
        package_name="Workbench",
@@ -286,46 +275,16 @@ and HTTP session settings there, then pass ``package_name`` to
 
 API route overrides (see :ref:`ref_grantami_routes`) are configured on the service builder.
 Use :class:`~ansys.materials.manager.integrations.granta_mi.ConnectedMaterials` directly when you
-need custom Integration Service or MMS paths:
-
-.. code:: python
-
-   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
-
-   with (
-       ConnectedMaterials.on_premises("https://grantami.example.com")
-       .with_oidc(oidc_configuration=oidc_config)
-       .authorize()
-       .picker(package_name="Workbench")
-       .with_integration_api_path("/integration-service/api/v1")
-       .with_selection_path("/grantami/#/explore")
-       .connect()
-   ) as client:
-       ...
+need custom Integration Service or MMS paths.
 
 .. _ref_grantami_routes:
 
 API routes
 ----------
 
-Service URLs are derived from the base URL using deployment-specific default paths:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 30 35 35
-
-   * - Service
-     - Cloud
-     - On-premises
-   * - Integration Service API
-     - ``/is/api/v1``
-     - ``/mi_servicelayer/Proxy/v1.svc/integration-service/api/v1``
-   * - Direct MMS API
-     - Not exposed
-     - ``/mi_servicelayer/Proxy/v1.svc/mms``
-   * - Material Picker UI
-     - ``/grantami/#/connected-materials``
-     - ``/grantami/#/explore``
+Service URLs are derived from the base URL using defaults that work for cloud and standard
+on-premises deployments. If your deployment uses custom URLs, override the corresponding paths or
+service URLs.
 
 Override paths on the service builder before ``connect()``:
 
@@ -335,18 +294,18 @@ Override paths on the service builder before ``connect()``:
 
    with (
        ConnectedMaterials.on_premises("https://grantami.example.com")
-       .with_oidc(oidc_configuration=oidc_config)
+       .with_oidc()
        .authorize()
        .picker()
        .with_integration_api_path("/custom/integration-service/api/v1")
-       .with_selection_path("/custom/#/granta-material-picker")
+       .with_selection_path("/custom/#/explore")
        .connect()
    ) as client:
        ...
 
    with (
        ConnectedMaterials.on_premises("https://grantami.example.com")
-       .with_oidc(oidc_configuration=oidc_config)
+       .with_oidc()
        .authorize()
        .mms()
        .with_mms_api_path("/custom/mms")
@@ -418,158 +377,47 @@ Authentication
 Hosted Ansys deployments
 ------------------------
 
-For the hosted URLs listed under **Standard Ansys cloud**, OIDC settings are resolved
-automatically. No ``oidc_config`` argument is required when using
-``ConnectedMaterials.production()`` or ``ConnectedMaterials.preview()``.
+Authentication is resolved automatically. No further configuration is required.
 
 On-premises deployments
-----------------------
+-----------------------
 
-Pass an explicit :class:`~ansys.openapi.common.OIDCConfiguration` via
-:meth:`~ansys.openapi.common.ApiClientFactory.with_oidc` on a
-:class:`~ansys.materials.manager.integrations.granta_mi.OnPremisesConnection`, then call
-``authorize()`` on the returned OIDC builder before connecting.
-Alternatively, use :meth:`~ansys.openapi.common.ApiClientFactory.with_autologon` or
-:meth:`~ansys.openapi.common.ApiClientFactory.with_credentials` for on-premises Service Layer
-authentication.
+Use :meth:`~ansys.openapi.common.ApiClientFactory.with_oidc` without arguments to discover
+authentication settings from the Granta MI Service Layer, then call ``authorize()`` before
+connecting.
 
-``OIDCConfiguration`` supports three ways to locate OAuth endpoints:
+Well-known URL
+^^^^^^^^^^^^^^
 
-1. **Well-known URL**: fetch ``authorization_endpoint`` and ``token_endpoint`` from the
-   provider metadata document (recommended).
-2. **Explicit endpoints**: supply ``authorization_endpoint`` and ``token_endpoint``
-   directly.
-3. **Authority URL**: used mainly for API-driven ``401`` discovery; for upfront configuration
-   prefer ``well_known_url`` or explicit endpoints.
-
-At minimum, ``client_id`` must be set. When endpoints are not supplied explicitly, either
-``well_known_url`` or ``authority`` is required.
-
-Well-known URL (generic OIDC provider)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+The identity provider's well-known URL identifies its OpenID Connect metadata. For standard
+on-premises deployments, Granta MI supplies the authentication settings, so no URL needs to be
+configured here.
 
 .. code:: python
 
-   from ansys.openapi.common import OIDCConfiguration
    from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
-
-   oidc_config = OIDCConfiguration(
-       client_id="your-public-client-id",
-       well_known_url="https://idp.example.com/.well-known/openid-configuration",
-       scopes=["openid", "offline_access", "https://api.example.com/grantami"],
-       redirect_uri_port=32284,
-   )
 
    with (
        ConnectedMaterials.on_premises("https://grantami.example.com")
-       .with_oidc(oidc_configuration=oidc_config)
+       .with_oidc()
        .authorize()
        .picker()
        .connect()
    ) as client:
        ...
 
-Authority URL (Azure AD B2C and similar)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Azure AD B2C exposes policy-specific authority URLs. For B2C, supply the well-known document
-URL explicitly:
-
-.. code:: python
-
-   from ansys.openapi.common import OIDCConfiguration
-
-   authority = (
-       "https://yourtenant.b2clogin.com/yourtenant.onmicrosoft.com/"
-       "B2C_1A_signupsignin"
-   )
-
-   oidc_config = OIDCConfiguration(
-       client_id="your-b2c-public-client-id",
-       well_known_url=f"{authority}/v2.0/.well-known/openid-configuration",
-       scopes=["https://yourtenant.onmicrosoft.com/api/.default"],
-       redirect_uri_port=32284,
-   )
-
-Explicit OAuth endpoints
-^^^^^^^^^^^^^^^^^^^^^^^^
-
-.. code:: python
-
-   from ansys.openapi.common import OIDCConfiguration
-
-   oidc_config = OIDCConfiguration(
-       client_id="your-public-client-id",
-       authorization_endpoint="https://idp.example.com/oauth2/authorize",
-       token_endpoint="https://idp.example.com/oauth2/token",
-       scopes=["openid", "offline_access"],
-       redirect_uri_port=32284,
-   )
-
-Auth0 and other audience-based providers
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Some providers require an API audience when requesting tokens:
-
-.. code:: python
-
-   from ansys.openapi.common import OIDCConfiguration
-
-   oidc_config = OIDCConfiguration(
-       client_id="your-auth0-client-id",
-       well_known_url="https://your-tenant.auth0.com/.well-known/openid-configuration",
-       scopes=["openid", "offline_access"],
-       api_audience="https://grantami.example.com/api",
-       redirect_uri_port=32284,
-   )
-
-Redirect URI
-^^^^^^^^^^^^
-
-Interactive login opens a browser and listens for the authorization callback on a local port.
-By default the redirect port is ``32284``. Override it with ``redirect_uri_port``, or supply
-a full ``redirect_uri`` if your identity provider requires a specific registered callback URL.
-
-The public OAuth client registered with your identity provider must allow the redirect URI
-used by the client (typically ``http://127.0.0.1:<port>`` for desktop-style flows).
-
-``OIDCConfiguration`` fields
-----------------------------
-
-``client_id``
-   OAuth public client identifier.
-
-``authority``
-   Identity provider authority; used for well-known discovery when ``well_known_url`` is not
-   set.
-
-``well_known_url``
-   Full URL of the OpenID Provider metadata document (preferred for upfront configuration).
-
-``authorization_endpoint``
-   OAuth authorization endpoint (use together with ``token_endpoint``).
-
-``token_endpoint``
-   OAuth token endpoint (use together with ``authorization_endpoint``).
-
-``scopes``
-   OAuth scopes to request.
-
-``api_audience``
-   API audience for Auth0-style providers.
-
-``redirect_uri``
-   Registered redirect URI for the interactive login flow.
-
-``redirect_uri_port``
-   Local port for the browser callback (default ``32284``).
+Alternatively, use :meth:`~ansys.openapi.common.ApiClientFactory.with_autologon` or
+:meth:`~ansys.openapi.common.ApiClientFactory.with_credentials` for on-premises Service Layer
+authentication.
 
 Session options
 ===============
 
 HTTP session settings are configured with a
 :class:`~ansys.openapi.common.SessionConfiguration` instance from ``ansys-openapi-common``.
-Pass it to ``ConnectedMaterials.on_premises`` before calling ``MaterialManager`` or ``connect()``.
+Pass it when creating a connection with ``ConnectedMaterials.on_premises``,
+``ConnectedMaterials.production``, or ``ConnectedMaterials.preview``, before authenticating.
+The settings apply to all clients sharing that connection.
 
 TLS verification, proxies, client certificates, and request timeouts are all configured here.
 There are no separate ``verify_ssl`` arguments on the public Granta MI API.
@@ -586,7 +434,13 @@ There are no separate ``verify_ssl`` arguments on the public Granta MI API.
            "https://mi.example.com", session_configuration=session
        ).with_autologon(),
        package_name="Mechanical",
+       selection_timeout=600,
    )
+
+For on-premises picker imports, ``selection_timeout`` controls how long to wait for a material
+selection, in seconds. The default is 300 seconds. This is separate from the login timeout and HTTP
+request timeout, and does not change the server's session expiry. Network retries can extend the
+actual wait.
 
 For advanced usage, see the ``ansys-openapi-common`` documentation for
 :class:`~ansys.openapi.common.SessionConfiguration`.
@@ -620,9 +474,11 @@ Authentication browser window does not complete
    the redirect URI/port matches your provider configuration.
 
 Timed out waiting for a material selection
-   The Material Picker was closed without a selection, or the session expired. Increase the
-   ``timeout`` argument to
-   :meth:`~ansys.materials.manager.integrations.granta_mi.GrantaPickerClient.fetch_data` if needed.
+   The Material Picker was closed without a selection, or the session expired. For an on-premises
+   deployment, increase ``selection_timeout`` on
+   :meth:`~ansys.materials.manager.material_manager.MaterialManager.from_granta_material_picker` or
+   :meth:`~ansys.materials.manager.material_manager.MaterialManager.read_from_granta_material_picker`.
+   A server-side session can still expire sooner.
 
 .. LINKS AND REFERENCES
 .. _Granta MI Connected Materials: https://ansys.synopsys.com/products/materials
