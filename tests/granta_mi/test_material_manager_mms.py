@@ -30,6 +30,8 @@ from ansys.materials.manager.material_manager import MaterialManager
 from ansys.materials.manager.models import Density
 from ansys.materials.manager.models.material import Material
 
+from .common import minimal_export, tabular_density_section
+
 GRANTA_MI_URL = "https://grantamaterials.ansys.com"
 DATABASE_KEY = "MI_JAHM"
 RECORD_GUID = "4de6160b-5026-4076-81b7-98edf44c68de"
@@ -115,6 +117,23 @@ def test_read_from_granta_mms_converts_to_manager_unit_system(mock_mms_client, m
     density = manager.materials["Steel"].get_model_by_name("Density").density
     assert density.value[0] == pytest.approx(7850.0)
     assert str(density.unit) == "kg m^-3"
+
+
+def test_read_from_granta_mms_converts_tabular_data(mock_mms_client):
+    section = tabular_density_section([0.0, 100.0], [7.85, 7.8])
+    section["properties"][0]["columns"][0]["unit"] = "Mg/m^3"
+    mock_mms_client.export_models.return_value = minimal_export(models=[section])
+    manager = MaterialManager(unit_system=UnitSystem(system="SI"))
+
+    manager.read_from_granta_mms(
+        connection=ConnectedMaterials.on_premises("https://mi.example.com"),
+        database_key=DATABASE_KEY,
+        record_history_guids=RECORD_GUID,
+    )
+
+    density = manager.materials["Steel"].get_model_by_name("Density").density
+    assert density.values.value == pytest.approx([7850, 7800])
+    assert density.independent_parameters[0].values.value == pytest.approx([273.15, 373.15])
 
 
 @pytest.mark.parametrize("package_name", ["ALL", None, "Workbench"])

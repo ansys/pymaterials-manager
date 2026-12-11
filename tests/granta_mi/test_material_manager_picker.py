@@ -27,7 +27,7 @@ import pytest
 
 from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
 from ansys.materials.manager.material_manager import MaterialManager
-from ansys.materials.manager.models import Density
+from ansys.materials.manager.models import Density, IndependentParameter, TabularQuantity
 from ansys.materials.manager.models.material import Material
 
 GRANTA_MI_URL = "https://grantamaterials.ansys.com"
@@ -144,6 +144,34 @@ def test_read_from_granta_material_picker_converts_to_manager_unit_system(
     density = manager.materials["Steel"].get_model_by_name("Density").density
     assert density.value[0] == pytest.approx(7850.0)
     assert str(density.unit) == "kg m^-3"
+
+
+def test_read_from_granta_material_picker_converts_tabular_data(mock_session_client, mock_reader):
+    manager = MaterialManager(unit_system=UnitSystem(system="SI"))
+    mock_reader.convert_materials.return_value = {
+        "guid-1": Material(
+            name="Steel",
+            models=[
+                Density(
+                    density=TabularQuantity(
+                        values=Quantity(value=[7.85, 7.8], units="g cm^-3"),
+                        independent_parameters=[
+                            IndependentParameter(
+                                name="Temperature", values=Quantity(value=[0, 100], units="C")
+                            )
+                        ],
+                    )
+                )
+            ],
+        )
+    }
+
+    with patch("webbrowser.open"):
+        manager.read_from_granta_material_picker(connection=ConnectedMaterials.production())
+
+    density = manager.materials["Steel"].get_model_by_name("Density").density
+    assert density.values.value == pytest.approx([7850, 7800])
+    assert density.independent_parameters[0].values.value == pytest.approx([273.15, 373.15])
 
 
 def test_read_from_granta_material_picker_disambiguates_name(
