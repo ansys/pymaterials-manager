@@ -35,29 +35,56 @@ Each models object can contain one or more of the following properties::
         "boolValue": <bool>            # for boolean properties
     }
 
-:func:`get_property_with_unit` understands this structure.
+:func:`get_property_with_unit` understands this structure on
+:class:`~ansys.grantami.integrationcore_openapi.material_models.models.ModelProperty`
+objects.
 """
 
 import logging
 from typing import Any, Final
 
+from ansys.grantami.integrationcore_openapi.material_models.models import (
+    MaterialModel as GrantaMaterialModel,
+)
+from ansys.grantami.integrationcore_openapi.material_models.models import (
+    ModelColumn,
+)
+from ansys.openapi.common import Unset, Unset_Type
 from ansys.units import Quantity
 
-from ...models import IndependentParameter, TabularQuantity
-from .._common import ModelInfo
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._grantami_deserializer import (
+    deserialize_granta_model,
+)
+from ansys.materials.manager.models._common.independent_parameter import IndependentParameter
+from ansys.materials.manager.models._common.tabular_quantity import TabularQuantity
 
 _logger = logging.getLogger(__name__)
 
 _GRANTA_MI_UNIT_MAP: Final[dict[str, str]] = {
     "kg/m^3": "kg m^-3",
+    "Mg/m^3": "Mg m^-3",
+    "lb/in^3": "lb in^-3",
     "Pa": "Pa",
+    "MPa": "MPa",
+    "GPa": "GPa",
+    "psi": "psi",
     "W/m.\N{DEGREE SIGN}C": "W m^-1 K^-1",
     "J/kg.\N{DEGREE SIGN}C": "J kg^-1 K^-1",
+    "BTU/lb.\N{DEGREE SIGN}F": "BTU lb^-1 R^-1",
+    "BTU/hr.ft.\N{DEGREE SIGN}F": "BTU h^-1 ft^-1 R^-1",
     "strain/\N{DEGREE SIGN}C": "K^-1",
+    "strain/\N{DEGREE SIGN}F": "R^-1",
+    "\N{MICRO SIGN}strain/\N{DEGREE SIGN}C": "K^-1",
+    "\N{MICRO SIGN}strain/\N{DEGREE SIGN}F": "R^-1",
     "strain": "",
+    "% strain": "",
     "\N{DEGREE SIGN}C": "C",
+    "\N{DEGREE SIGN}F": "F",
     "K": "K",
     "ohm.m": "ohm m",
+    "ohm.ft": "ohm ft",
+    "\N{MICRO SIGN}ohm.cm": "uohm cm",
 }
 """
 Maps Granta MI unit strings to their ``ansys.units`` equivalents.
@@ -66,16 +93,22 @@ Entries cover all confirmed model properties returned by Granta MI.
 """
 
 
-def get_property_with_unit(model_data: dict, property_name: str) -> tuple[Any, str | None]:
+def _is_set(value: Any) -> bool:
+    return value is not Unset and not isinstance(value, Unset_Type)
+
+
+def get_property_with_unit(
+    model_data: GrantaMaterialModel | dict, property_name: str
+) -> tuple[Any, str | None]:
     """
     Extract a property value and its Granta MI unit string.
 
     Parameters
     ----------
-    model_data : dict
-        A model section dict from the REST response.
+    model_data : GrantaMaterialModel
+        A model section from the export response.
     property_name : str
-        The ``"name"`` field to search for.
+        The property name to search for.
 
     Returns
     -------
@@ -84,15 +117,19 @@ def get_property_with_unit(model_data: dict, property_name: str) -> tuple[Any, s
         (e.g. ``"kg/m^3"``) or ``None`` if the property has no unit or is not
         a numeric property.
     """
-    for prop in model_data.get("properties", []):
-        if prop.get("name") == property_name:
-            numeric = prop.get("numericValue")
-            if numeric is not None:
-                return numeric, prop.get("unit")
-            for value_key in ("stringValue", "boolValue"):
-                value = prop.get(value_key)
-                if value is not None:
-                    return value, None
+    model_data = deserialize_granta_model(model_data)
+    properties = model_data.properties
+    if not _is_set(properties):
+        return None, None
+    for prop in properties:
+        if prop.name == property_name:
+            if _is_set(prop.numeric_value) and prop.numeric_value is not None:
+                unit = prop.unit if _is_set(prop.unit) else None
+                return prop.numeric_value, unit
+            if _is_set(prop.string_value) and prop.string_value is not None:
+                return prop.string_value, None
+            if _is_set(prop.bool_value) and prop.bool_value is not None:
+                return prop.bool_value, None
     return None, None
 
 
@@ -156,10 +193,17 @@ def _make_quantity_array(values: list[float], granta_unit: str | None) -> Quanti
             mapped_unit = _GRANTA_MI_UNIT_MAP[granta_unit]
         except KeyError as e:
             raise KeyError(f"No mapping available for Granta MI unit symbol {granta_unit}.") from e
+    if granta_unit == "% strain":
+        values = [value * 0.01 for value in values]
+    elif granta_unit in (
+        "\N{MICRO SIGN}strain/\N{DEGREE SIGN}C",
+        "\N{MICRO SIGN}strain/\N{DEGREE SIGN}F",
+    ):
+        values = [value * 1e-6 for value in values]
     return Quantity(value=values, units=mapped_unit)
 
 
-def get_dimensionality(model_data: dict) -> int:
+def get_dimensionality(model_data: GrantaMaterialModel | dict) -> int:
     """
     Count the number of free (independent) parameter columns in a model section.
 
@@ -168,36 +212,51 @@ def get_dimensionality(model_data: dict) -> int:
 
     Parameters
     ----------
-    model_data : dict
-        A model section dict from the REST response.
+    model_data : GrantaMaterialModel
+        A model section from the export response.
 
     Returns
     -------
     int
-        Total count of ``isFreeParameter: true`` columns across all properties.
+        Total count of free-parameter columns across all properties.
     """
+    model_data = deserialize_granta_model(model_data)
     count = 0
-    for prop in model_data.get("properties", []):
-        for col in prop.get("columns", []):
-            if col.get("isFreeParameter", False):
+    properties = model_data.properties
+    if not _is_set(properties):
+        return count
+    for prop in properties:
+        columns = prop.columns
+        if not _is_set(columns) or columns is None:
+            continue
+        for column in columns:
+            if _is_set(column.is_free_parameter) and column.is_free_parameter:
                 count += 1
     return count
 
 
-def get_tabular_property(model_data: dict, property_name: str) -> TabularQuantity | None:
-    """
-    Extract a tabular property from a model data dict.
+def _column_unit(column: ModelColumn) -> str | None:
+    if _is_set(column.unit):
+        return column.unit
+    return None
 
-    Returns a :class:`~ansys.materials.manager.models.TabularQuantity`
+
+def get_tabular_property(
+    model_data: GrantaMaterialModel | dict, property_name: str
+) -> TabularQuantity | None:
+    """
+    Extract a tabular property from a model data object.
+
+    Returns a :class:`~ansys.materials.manager.models._common.tabular_quantity.TabularQuantity`
     containing dependent values and independent parameters, or ``None`` if the property is not
     found or has no column data.
 
     Parameters
     ----------
-    model_data : dict
-        A model section dict from the REST response.
+    model_data : GrantaMaterialModel
+        A model section from the export response.
     property_name : str
-        The ``"name"`` field of the property to extract.
+        The property name to extract.
 
     Returns
     -------
@@ -209,39 +268,77 @@ def get_tabular_property(model_data: dict, property_name: str) -> TabularQuantit
     KeyError
         If any column's unit string is not in :data:`_GRANTA_MI_UNIT_MAP`.
     """
-    for prop in model_data.get("properties", []):
-        if prop.get("name") == property_name and "columns" in prop:
-            dependent_column = None
+    model_data = deserialize_granta_model(model_data)
+    properties = model_data.properties
+    if properties is Unset or isinstance(properties, Unset_Type):
+        return None
+    ordered_properties = sorted(properties, key=lambda prop: prop.name != property_name)
+    for prop in ordered_properties:
+        columns = prop.columns
+        if _is_set(columns) and columns:
+            dependent_columns = [
+                column
+                for column in columns
+                if not (_is_set(column.is_free_parameter) and column.is_free_parameter)
+            ]
+            matching_columns = [
+                column for column in dependent_columns if column.name == property_name
+            ]
+            if matching_columns:
+                dependent_column = matching_columns[0]
+            elif prop.name == property_name and len(dependent_columns) == 1:
+                dependent_column = dependent_columns[0]
+            else:
+                continue
+
+            numeric_values = (
+                dependent_column.numeric_values if _is_set(dependent_column.numeric_values) else []
+            )
+            if not numeric_values:
+                _logger.warning("Skipping tabular property '%s' with no values.", property_name)
+                return None
+            dependent_quantity = _make_quantity_array(
+                list(numeric_values), _column_unit(dependent_column)
+            )
             independent_parameters = []
-            for column in prop["columns"]:
-                quantity = _make_quantity_array(column.get("numericValues", []), column.get("unit"))
-                if not column.get("isFreeParameter", False):
-                    dependent_column = quantity
-                else:
+            for column in columns:
+                if _is_set(column.is_free_parameter) and column.is_free_parameter:
+                    numeric_values = column.numeric_values if _is_set(column.numeric_values) else []
+                    if not numeric_values:
+                        _logger.warning(
+                            "Skipping tabular property '%s': independent parameter '%s' "
+                            "has no values.",
+                            property_name,
+                            column.name,
+                        )
+                        return None
+                    quantity = _make_quantity_array(list(numeric_values), _column_unit(column))
+                    column_name = column.name if _is_set(column.name) else ""
                     independent_parameters.append(
-                        IndependentParameter(name=column.get("name", ""), values=quantity)
+                        IndependentParameter(name=column_name, values=quantity)
                     )
-            if dependent_column is not None:
-                return TabularQuantity(
-                    values=dependent_column,
-                    independent_parameters=independent_parameters,
-                )
+            return TabularQuantity(
+                values=dependent_quantity,
+                independent_parameters=independent_parameters,
+            )
     return None
 
 
-def map_json_to_model_attributes(model_data: dict, model_info: ModelInfo) -> dict[str, Any]:
+def map_json_to_model_attributes(
+    model_data: GrantaMaterialModel | dict, model_info: ModelInfo
+) -> dict[str, Any]:
     """
-    Map a JSON model object to model attribute names using a :class:`ModelInfo`.
+    Map a Granta MI model object to model attribute names using a :class:`ModelInfo`.
 
     If *model_info* supplies a ``method_read`` callable it is called with *model_data* and
     must return ``(attribute_names, values)`` as parallel sequences.  Otherwise, the
     ``labels`` / ``attributes`` lists on *model_info* are used for a property-name lookup
-    against the ``"properties"`` array in *model_data*.
+    against the model's properties.
 
     Parameters
     ----------
-    model_data : dict
-        The model section dict from the REST response.
+    model_data : GrantaMaterialModel
+        The model section from the export response.
     model_info : ModelInfo
         The mapping configuration from ``MATERIAL_MODEL_MAP``.
 
@@ -250,6 +347,7 @@ def map_json_to_model_attributes(model_data: dict, model_info: ModelInfo) -> dic
     dict[str, Any]
         Mapping of attribute names to their values extracted from *model_data*.
     """
+    model_data = deserialize_granta_model(model_data)
     if model_info.method_read is not None:
         try:
             attribute_names, values = model_info.method_read(model_data)

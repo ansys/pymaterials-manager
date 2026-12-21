@@ -41,6 +41,8 @@ It currently provides the following features:
 - The supported material models can written to a running PyMAPDL / pyFluent instance
 - Some supported material models can be read from a MatML XML file
 - Some supported material models can be written to a MatML XML file
+- Materials can be imported from Granta MI Connected Materials via the Material Picker
+  (see the `documentation`_)
 
 
 The following material models are supported:
@@ -64,6 +66,31 @@ Install the ``ansys-materials-manager`` package with this code:
 
    pip install ansys-materials-manager
 
+PyMaterials Manager requires Python 3.12 or later.
+
+To import materials from Granta MI, install the optional ``grantami`` extra:
+
+.. code::
+
+   pip install ansys-materials-manager[grantami]
+
+The Granta MI integration requires Granta MI 2027 R1 or later.
+
+Configure the deployment with ``ConnectedMaterials`` and load materials through
+``MaterialManager``:
+
+.. code:: python
+
+   from ansys.materials.manager.material_manager import MaterialManager
+   from ansys.materials.manager.integrations.granta_mi import ConnectedMaterials
+
+   manager = MaterialManager.from_granta_material_picker(
+       connection=ConnectedMaterials.production(),
+       package_name="Workbench",
+   )
+
+See the `documentation`_ for MMS export, on-premises setup, authentication, and troubleshooting.
+
 Alternatively, clone and install this package with this code:
 
 .. code::
@@ -83,6 +110,19 @@ Install development dependencies and run the unit test suite with:
 
     uv sync
     uv run pytest ./tests
+
+The ``dev`` dependency group includes the Granta MI client packages needed to run
+``-m grantami`` tests. To match a library install with the optional extra only:
+
+.. code:: bash
+
+    uv sync --extra grantami
+
+To run only the Granta MI tests:
+
+.. code:: bash
+
+    uv run pytest ./tests -m grantami -o addopts="--cov=ansys.materials --cov-report=term --cov-report=xml:.cov/xml"
 
 To run only the MAPDL integration tests (requires a running MAPDL instance):
 

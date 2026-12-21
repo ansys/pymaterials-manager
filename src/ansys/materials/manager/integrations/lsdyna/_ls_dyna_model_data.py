@@ -328,6 +328,8 @@ def hardening_curves(model: MaterialModel) -> HardeningCurves:
         )
     strain = parameters[PLASTIC_STRAIN]
     stress = values_of(model.stress)
+    if strain is None or stress is None:
+        raise ValueError("Plastic strain and stress values must be set.")
     if strain.shape != stress.shape:
         raise ValueError("Plastic strain and stress must have the same number of points.")
 

@@ -22,6 +22,15 @@
 
 """Shared helpers for the REST reader test suite."""
 
+import json
+
+from ansys.grantami.integrationcore_openapi.integration.models import SequencedData
+from ansys.grantami.integrationcore_openapi.material_models.models import ModelExportResponse
+
+from ansys.materials.manager.integrations.granta_mi.granta_material_reader import (
+    export_response_from_dict,
+)
+
 
 def minimal_json(name: str = "Steel", material_id: str = "mat-1", models=None) -> dict:
     """Return a minimal JSON structure matching the Granta MI REST schema."""
@@ -34,6 +43,21 @@ def minimal_json(name: str = "Steel", material_id: str = "mat-1", models=None) -
             }
         ]
     }
+
+
+def minimal_export(
+    name: str = "Steel", material_id: str = "mat-1", models=None
+) -> ModelExportResponse:
+    """Return a minimal typed export response for reader tests."""
+    return export_response_from_dict(
+        minimal_json(name=name, material_id=material_id, models=models)
+    )
+
+
+def sequenced_export(name: str = "Steel", material_id: str = "mat-1", models=None) -> SequencedData:
+    """Wrap a minimal export payload in a session SequencedData envelope."""
+    inner = minimal_json(name=name, material_id=material_id, models=models)
+    return SequencedData(id=1, value=json.dumps(inner))
 
 
 def density_model_section(density_value: float) -> dict:

@@ -12,3 +12,12 @@ SYNOPSYS
 Pydantic
 subclassing
 docstrings
+Granta MI
+Granta MI Connected Materials
+Granta Material Picker
+Integration Service
+Material Model Service
+Material Picker
+MMS
+PyMaterials Manager
+URL

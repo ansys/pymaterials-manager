@@ -20,33 +20,18 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""
-REST-based visitor framework for populating material models from a Granta MI REST API.
+import os
 
-Requires the ``grantami`` extra::
+import pytest
 
-    pip install ansys-materials-manager[grantami]
-"""
 
-_MISSING: list[str] = []
-try:
-    import httpx
-except ImportError:
-    _MISSING.append("httpx")
-
-try:
-    import msal
-except ImportError:
-    _MISSING.append("msal")
-
-if _MISSING:
-    raise ImportError(
-        f"The following packages are required to use the Granta MI REST visitor but are not "
-        f"installed: {', '.join(_MISSING)}. "
-        f"Install them with: pip install ansys-materials-manager[grantami]"
-    )
-
-from .rest_material_reader import RestMaterialReader
-from .rest_session_client import RestSessionClient
-
-__all__ = ["RestMaterialReader", "RestSessionClient"]
+@pytest.mark.integration
+def test_on_premises_session_selection_url(grantami_connection):
+    builder = grantami_connection.picker(package_name="Workbench")
+    integration_url = os.getenv("TEST_GRANTA_MI_IS_URL")
+    if integration_url:
+        builder.with_integration_api_url(integration_url)
+    with builder.connect() as client:
+        prefix = f"{grantami_connection.base_url}/grantami/#/explore?sessionId="
+        assert client.selection_url.startswith(prefix)
+        assert client.selection_url[len(prefix) :]
