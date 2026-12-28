@@ -20,22 +20,32 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-from ...models import (
+from ansys.materials.manager.integrations._common import ModelInfo
+from ansys.materials.manager.integrations.granta_mi._granta_reader import get_tabular_property
+from ansys.materials.manager.models._common import TabularQuantity
+from ansys.materials.manager.models._material_models.cofficient_of_thermal_expansion_isotropic import (  # noqa: E501
     CoefficientofThermalExpansionIsotropic,
+)
+from ansys.materials.manager.models._material_models.compressive_strength import (
     CompressiveStrengthUltimate,
-    Density,
+)
+from ansys.materials.manager.models._material_models.density import Density
+from ansys.materials.manager.models._material_models.elasticity_isotropic import (
     ElasticityIsotropic,
+)
+from ansys.materials.manager.models._material_models.electrical_resistivity_isotropic import (
     ElectricalResistivityIsotropic,
-    IsotropicHardening,
-    SpecificHeat,
-    TabularQuantity,
-    TensileElongation,
+)
+from ansys.materials.manager.models._material_models.isotropic_hardening import IsotropicHardening
+from ansys.materials.manager.models._material_models.specific_heat import SpecificHeat
+from ansys.materials.manager.models._material_models.tensile_elongation import TensileElongation
+from ansys.materials.manager.models._material_models.tensile_strength import (
     TensileStrengthUltimate,
     TensileStrengthYield,
+)
+from ansys.materials.manager.models._material_models.thermal_conductivity_isotropic import (
     ThermalConductivityIsotropic,
 )
-from .._common import ModelInfo
-from ._rest_reader import get_tabular_property
 
 MODEL_ID_MAP: dict[str, type] = {}
 """Maps Granta MI ``modelId`` strings to ``MaterialModel`` subclasses in this package."""
@@ -96,9 +106,9 @@ MATERIAL_MODEL_MAP[TensileStrengthYield] = ModelInfo(
     attributes=["tensile_strength_yield"],
 )
 
-MODEL_ID_MAP["compressive.strength.ultimate"] = CompressiveStrengthUltimate
+MODEL_ID_MAP["compressive.strength"] = CompressiveStrengthUltimate
 MATERIAL_MODEL_MAP[CompressiveStrengthUltimate] = ModelInfo(
-    labels=["Compressive strength, ultimate"],
+    labels=["Compressive strength"],
     attributes=["compressive_strength_ultimate"],
 )
 
@@ -146,7 +156,7 @@ def _tabular_reader(
         Returns
         -------
         TabularQuantity | None
-            The quantity with renamed independent parameters, or ``None`` if none was given.
+            Quantity with renamed parameters, or ``None`` if none was provided.
         """
         if tabular_quantity is None or independent_parameter_map is None:
             return tabular_quantity
@@ -224,14 +234,9 @@ MODEL_ID_INFO_MAP["thermal.expansion.coefficient.with.temp"] = ModelInfo(
     )
 )
 
-MODEL_ID_MAP["compressive.strength.ultimate.with.temp"] = CompressiveStrengthUltimate
-MODEL_ID_INFO_MAP["compressive.strength.ultimate.with.temp"] = ModelInfo(
-    method_read=_tabular_reader(("compressive_strength_ultimate", "Compressive strength, ultimate"))
-)
-
-MODEL_ID_MAP["tensile.elongation.with.temp"] = TensileElongation
-MODEL_ID_INFO_MAP["tensile.elongation.with.temp"] = ModelInfo(
-    method_read=_tabular_reader(("tensile_elongation", "Tensile elongation"))
+MODEL_ID_MAP["compressive.strength.with.temp"] = CompressiveStrengthUltimate
+MODEL_ID_INFO_MAP["compressive.strength.with.temp"] = ModelInfo(
+    method_read=_tabular_reader(("compressive_strength_ultimate", "Compressive strength"))
 )
 
 MODEL_ID_MAP["electrical.resistivity.with.temp"] = ElectricalResistivityIsotropic

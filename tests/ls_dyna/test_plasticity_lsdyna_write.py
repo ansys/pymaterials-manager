@@ -24,6 +24,7 @@ from ansys.units import Quantity
 import pytest
 
 from ansys.materials.manager.integrations import LsDynaWriter
+from ansys.materials.manager.integrations.lsdyna._ls_dyna_model_data import hardening_curves
 from ansys.materials.manager.models import (
     CoefficientofThermalExpansionIsotropic,
     Density,
@@ -115,6 +116,14 @@ def test_multilinear_hardening_without_density():
 
     assert mat.subkeyword == "024"
     assert mat.lcss == curve.lcid
+
+
+def test_multilinear_hardening_requires_stress_values():
+    model = _hardening()
+    model.stress = None
+
+    with pytest.raises(ValueError, match="Plastic strain and stress values must be set"):
+        hardening_curves(model)
 
 
 def test_multilinear_hardening_over_temperature_uses_a_table():

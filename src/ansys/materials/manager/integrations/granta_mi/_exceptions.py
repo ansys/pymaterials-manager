@@ -20,10 +20,30 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
+from __future__ import annotations
 
-class AuthenticationError(Exception):
-    """Exception caused by an authentication error."""
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ansys.openapi.common import ApiException
 
 
 class GrantaMIError(Exception):
-    """Exception caused by a Granta MI error."""
+    """Raised when a Granta MI REST API call fails."""
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        """Initialize with an error message and optional HTTP status code."""
+        super().__init__(message)
+        self.status_code = status_code
+
+    @classmethod
+    def from_api_exception(cls, exc: ApiException) -> GrantaMIError:
+        """
+        Wrap an :class:`~ansys.openapi.common.ApiException` as a :class:`GrantaMIError`.
+
+        Returns
+        -------
+        GrantaMIError
+            Error with the original message and HTTP status.
+        """
+        return cls(str(exc), status_code=exc.status_code)
